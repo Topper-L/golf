@@ -179,28 +179,24 @@ try {
   #runningMoney:empty, #yearTotals:empty { display:none; }
   .app-version { margin:4px 0 8px; text-align:center; color:#9aa89e; font-size:12px; font-weight:500; }
   .score-status { position:sticky; top:52px; z-index:16; margin:0 0 6px; padding:4px 8px; border-radius:8px; background:#1c2b22; color:#fff; font-size:12px; font-weight:700; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .srow.picked { outline:2px solid #1f6b45; border-radius:10px; }
+  .score-status .dn, #presses .dn { color:#ff5a5a; }
+  .score-status .turnlab, #presses .turnlab { margin-left:6px; }
   button.sname { display:block; width:100%; text-align:left; background:transparent; border:0; min-height:44px; padding:4px 0; }
-  .big-scores { margin:0 0 8px; }
-  .big-lab { margin:0 0 4px; font-weight:800; color:#1c2b22; }
-  .big-row { display:flex; gap:4px; margin:0 0 4px; }
-  .big-row button { flex:1 1 0; min-width:0; min-height:52px; font-size:18px; font-weight:800; padding:0 2px; }
-  .junk-chips { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 6px; }
+  .junk-chips { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
   .junk-chips button { min-height:44px; padding:0 10px; font-weight:750; }
   .junk-chips button.on { background:#1f6b45; color:#fff; border-color:#1f6b45; }
   .junk-now { margin:0 0 8px; color:#3d4f44; font-size:12px; font-weight:700; }
   .junk-now:empty { display:none; }
   #presses { display:flex; flex-direction:column; gap:6px; margin:0 0 8px; }
   #presses:empty { display:none; }
-  .prow { display:flex; align-items:center; gap:8px; min-height:44px; background:#fff; border:1px solid #1f6b45; border-radius:12px; padding:4px 8px; }
-  .prow .grow { flex:1; min-width:0; font-weight:750; line-height:1.25; }
-  .prow button, .plist button, .addline button { box-sizing:border-box; min-height:44px; height:44px; font-weight:800; }
-  .prow button.press { flex:none; padding:0 12px; color:#1f6b45; border-color:#1f6b45; background:#e7f3ec; }
-  .prow.quiet { background:transparent; border-style:dashed; border-color:#c5d1c8; }
-  .prow.quiet button.press { color:#5e6f64; border-color:#c5d1c8; background:transparent; font-size:13px; }
+  #presses .pressrow { display:flex; align-items:center; gap:8px; min-height:44px; background:#fff; border:1px solid #1f6b45; border-radius:12px; padding:4px 8px; }
+  #presses .grow { flex:1; min-width:0; font-weight:750; line-height:1.25; }
+  #presses .pressrow button, .plist button, .addline button { box-sizing:border-box; min-height:44px; height:44px; font-weight:800; }
+  #presses button.press { flex:none; padding:0 10px; color:#5e6f64; border-color:#c5d1c8; background:#fff; }
+  #presses button.press.on { background:#1f6b45; color:#fff; border-color:#1f6b45; }
   .press-quiet, .press-max { margin:0; color:#9aa89e; font-size:12px; font-weight:700; }
   .shorthand { margin:0 0 8px; }
-  .shorthand > button { min-height:44px; }
+  .shorthand > button { min-height:44px; width:auto; padding:0 14px; }
   .shorthand input, .addline input { width:100%; box-sizing:border-box; min-height:44px; font:inherit; margin:6px 0; }
   .addline { display:flex; align-items:center; gap:6px; margin-top:6px; }
   .addline input { width:64px; margin:0; text-align:center; font-weight:800; }
@@ -327,7 +323,8 @@ try {
   #screen-setup .defaults .ctrl input { width:3em; max-width:3.6em; flex:0 0 auto; padding:2px 0; text-align:center; }
   .setup-actions { display:flex; flex-wrap:wrap; gap:8px; }
   .setup-actions button { flex:1 1 auto; min-width:max-content; max-width:100%; }
-  #apply.on { background:#e7f3ec; color:#1f6b45; border-color:#1f6b45; box-shadow:inset 0 0 0 1px #1f6b45; }
+  #apply.on, #noMoney.on, #dPressMode.on { background:#1f6b45; color:#fff; border-color:#1f6b45; }
+  #dPressMode.mode-off { background:#e6ebe8; color:#5e6f64; border-color:#c5d1c8; }
   .amt { display:inline-flex; align-items:center; gap:1px; vertical-align:middle; }
   .amt button { min-height:28px; min-width:22px; padding:0 4px; }
   .amt input { width:3em; text-align:center; padding:2px 0; }
@@ -520,7 +517,7 @@ try {
   .sline .step { flex:0 0 44px; width:44px; font-size:26px; font-weight:750; padding:0; }
   .sline .score { flex:1 1 68px; min-width:0; font-size:var(--score); font-weight:750; line-height:1; padding:0; }
   .sline .pick { flex:0 0 44px; width:44px; font-size:22px; font-weight:800; padding:0; }
-  .sline .junkbtn { position:relative; flex:0 0 64px; width:64px; font-weight:750; padding:0 4px; }
+  .sline .junkbtn { position:relative; flex:0 0 76px; width:76px; font-weight:750; padding:0 4px; }
   .jbadge { position:absolute; top:-6px; right:-4px; min-width:18px; height:18px; padding:0 4px; border-radius:99px; background:#1f6b45; color:#fff; font-size:12px; font-weight:800; line-height:18px; text-align:center; }
   .schips { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
   .schips span { background:#e7f3ec; color:#1f6b45; border-radius:999px; padding:3px 8px; font-size:12px; font-weight:700; }
@@ -655,8 +652,7 @@ try {
       <div class="col"><div class="lab">Strokes %</div><div class="ctrl"><button type="button" data-step="-1" data-id="dPct" aria-label="Decrease strokes percent">−</button><input id="dPct" type="text" inputmode="decimal" value="100"><button type="button" data-step="1" data-id="dPct" aria-label="Increase strokes percent">+</button></div></div>
     </div>
     <div class="amt-actions" id="amtActions">
-      <button type="button" id="dPressMode">Auto presses</button>
-      <button type="button" id="dBox">Box off</button>
+      <button type="button" id="dPressMode">Auto Press</button>
       <button type="button" id="apply" tabindex="-1">All Matches</button>
       <button type="button" id="noMoney" tabindex="-1">Set to $0</button>
       <button type="button" id="setupUpdate" hidden>Update</button>
@@ -694,11 +690,8 @@ try {
     <p id="scoreHint">− and + set the score. X is a pickup.</p>
     <div class="card" id="scoreCard">
       <div id="scores"></div>
-      <div id="bigScores" class="big-scores"></div>
-      <div id="junkChips" class="junk-chips"></div>
-      <p id="junkNow" class="junk-now"></p>
       <div id="presses"></div>
-      <div id="shorthand" class="shorthand"><button type="button" id="shorthandToggle">Type scores</button><div id="shorthandBox" hidden><input id="shorthandInput" type="text" inputmode="text" autocomplete="off" aria-label="Scores in words" placeholder="A 5 B 4 C 6 D 5"><p id="shorthandPreview"></p><button type="button" id="shorthandApply" class="primary">Apply</button></div></div>
+      <div id="shorthand" class="shorthand"><button type="button" id="shorthandToggle">Type</button><div id="shorthandBox" hidden><input id="shorthandInput" type="text" inputmode="text" autocomplete="off" aria-label="Scores in words" placeholder="A 5 B 4 C 6 D 5"><p id="shorthandPreview"></p><button type="button" id="shorthandApply" class="primary">Apply</button></div></div>
       <div id="holeJunk"></div>
     </div>
     <div class="actions" id="scoreActions"><button type="button" id="back">Back a hole</button><button type="button" id="post" class="primary">Next hole</button><button type="button" id="clearHole">Clear hole</button><button type="button" id="toSetup">Back to setup</button><button type="button" id="quitRound">Quit round</button><button type="button" id="resumeRound" hidden>Resume round</button></div>
@@ -1401,6 +1394,10 @@ function paintJunkSheet() {
   }
   const gross = holeScores[i] && holeScores[i][holeNo];
   const overPar = typeof gross === 'number' && gross > courseData().par[holeNo];
+  const chipRow = '<div class="junk-chips">' + JUNK_DEFS.filter(d => !d.auto && typeOn(d.id)).map(d => {
+    const on = d.kp ? Number(mark.KP) > 0 : Number(mark[d.id]) > 0;
+    return '<button type="button" data-chip="' + d.id + '" class="' + (on ? 'on' : '') + '">' + esc(d.name) + '</button>';
+  }).join('') + '</div><p class="sheet-note">Tap a chip to credit ' + esc(p.id) + '. Tap it again to remove.</p>';
   const buttons = JUNK_DEFS.filter(d => !d.auto && typeOn(d.id)).map(def => {
     if (def.kp) {
       const on = mark.KP > 0;
@@ -1414,7 +1411,7 @@ function paintJunkSheet() {
     const n = Number(mark[def.id]) || 0;
     return '<div class="jcount"><div><span class="jname">' + esc(def.name) + '</span><span class="jsub">' + esc(def.sub) + '</span></div><span class="jstep"><button type="button" data-count-step="-1" data-count-type="' + def.id + '" aria-label="Decrease ' + esc(def.name) + '">−</button><span class="jcount-val">' + n + '</span><button type="button" data-count-step="1" data-count-type="' + def.id + '" aria-label="Increase ' + esc(def.name) + '">+</button></span></div>';
   }).join('');
-  box.innerHTML = buttons || '<p>Turn on a junk type in Setup.</p>';
+  box.innerHTML = chipRow + (buttons || '<p>Turn on a junk type in Setup.</p>');
 }
 function openJunkSheet(i) {
   junkSheetPlayer = i;
@@ -1520,12 +1517,19 @@ if (dJunkEl) dJunkEl.addEventListener('change', () => {
 });
 const junkSheetEl = document.getElementById('junkSheet');
 if (junkSheetEl) junkSheetEl.onclick = e => {
+  const chip = e.target.closest('button[data-chip]');
+  if (chip && junkSheetPlayer >= 0) {
+    pushScoreHistory();
+    toggleJunkMark(junkSheetPlayer, chip.dataset.chip);
+    drawHole();
+    return;
+  }
   if (e.target.id === 'junkSheetDone' || e.target.closest('[data-sheet-close]')) { closeJunkSheet(); return; }
-  const step = e.target.closest('button[data-count-step]');
-  if (step) { stepSheetCount(step.dataset.countType, Number(step.dataset.countStep) || 0); return; }
-  const btn = e.target.closest('button[data-sheet-type]');
-  if (!btn || btn.disabled) return;
-  toggleSheetType(btn.dataset.sheetType);
+    const step = e.target.closest('button[data-count-step]');
+    if (step) { stepSheetCount(step.dataset.countType, Number(step.dataset.countStep) || 0); return; }
+    const btn = e.target.closest('button[data-sheet-type]');
+    if (!btn || btn.disabled) return;
+    toggleSheetType(btn.dataset.sheetType);
 };
 // iPhone Safari often never fires click for a button in a sideways scroller, or for a tap that also closes the keyboard. A tap that did not move runs the button once.
 // Safari then sends extra clicks. The bets table used to rebuild on each tap, so the second extra click landed on the next match. Keep swallowing every extra click until the tap is over, and do not rebuild the row for on/off or press mode.
@@ -1954,8 +1958,8 @@ function playerOverrideText(id) {
 function paintSetupFlags() {
   const mode = document.getElementById('dPressMode');
   if (mode) {
-    mode.textContent = setupPressMode === 'off' ? 'Presses off' : setupPressMode === 'manual' ? 'Manual presses' : 'Auto presses';
-    mode.className = setupPressMode === 'off' ? 'press-off' : 'on';
+    mode.textContent = setupPressMode === 'off' ? 'Press Off' : setupPressMode === 'manual' ? 'Manual Press' : 'Auto Press';
+    mode.className = setupPressMode === 'off' ? 'mode-off' : 'on';
   }
   const box = document.getElementById('dBox');
   if (box) {
@@ -3741,7 +3745,7 @@ function bannerCard(board, index, total) {
   };
   const expandedNine = (label, leg, presses) => {
     if (!leg || !leg.played) return '';
-    const phrases = presses.map(l => 'P' + pressNum(sim, l) + ' from ' + l.from + ' ' + (l.played ? arrowMark(l.score) : '—'));
+    const phrases = presses.map(l => 'P' + pressNum(sim, l) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from + ' ' + (l.played ? arrowMark(l.score) : '—'));
     const head = '<p class="b-line"><b>' + label + ' orig</b> ' + arrowMark(leg.score) + (phrases.length ? ' · ' + phrases.join(' · ') : '') + '</p>';
     return head;
   };
@@ -4625,6 +4629,27 @@ function pressesUsed(name, hole1) {
 function manualFromHole(bet, hole1) {
   return !!((bet.offers || []).some(o => Number(o.from) === hole1 && o.status === 'yes') || (bet.manual || []).some(h => Number(h) === hole1));
 }
+function standHtml(name) {
+  const info = nineLead(name);
+  const a = teamTag(info.sides.a);
+  const b = teamTag(info.sides.b);
+  const n = Math.abs(info.score);
+  if (!info.score) return esc(a) + ' vs ' + esc(b) + ' AS';
+  if (info.score > 0) return esc(a) + ' ' + n + ' up vs ' + esc(b) + ' <span class="dn">' + n + ' dn</span>';
+  return esc(b) + ' ' + n + ' up vs ' + esc(a) + ' <span class="dn">' + n + ' dn</span>';
+}
+function pressPhrase(sim, seg) {
+  return ((sim && sim.legs) || []).filter(l => l.kind === 'press' && (seg == null || l.seg === seg)).map(l => 'P' + pressNum(sim, l) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from).join(' · ');
+}
+function pressButtons(name, on, turn) {
+  const press = turn
+    ? '<button type="button" class="press' + (on ? ' on' : '') + '" data-turn-go="' + esc(name) + '">' + (on ? 'Press On' : 'Press Off') + '</button>'
+    : '<button type="button" class="press' + (on ? ' on' : '') + '" data-press-toggle="' + esc(name) + '">' + (on ? 'Press On' : 'Press Off') + '</button>';
+  const undo = turn
+    ? '<button type="button" data-turn-undo="' + esc(name) + '"' + (on ? '' : ' disabled') + '>Undo</button>'
+    : '<button type="button" data-press-undo="' + esc(name) + '"' + (on ? '' : ' disabled') + '>Undo</button>';
+  return press + undo;
+}
 function drawPresses() {
   const el = document.getElementById('presses');
   if (!el) return;
@@ -4641,30 +4666,21 @@ function drawPresses() {
       if (!firstNineDone(name)) { quiet.push(label + ' turn after the 1st 9'); return; }
       const front = firstNineScore(name);
       if (!front) { quiet.push(label + ' 1st 9 all square'); return; }
-      const down = front > 0 ? 'b' : 'a';
-      const tag = down === 'a' ? teamTag(info.sides.a) : teamTag(info.sides.b);
-      if (bet.turnTaken) {
-        rows.push('<div class="prow"><span class="grow"><b>' + esc(label) + '</b> Turn press on · 2nd 9 ' + dollarText(bet.turnSecond || 0) + ' · junk ' + dollarText(bet.turnJunk || 0) + '</span><button type="button" data-turn-undo="' + esc(name) + '">Undo</button></div>');
-      } else {
-        rows.push('<div class="prow"><span class="grow"><b>' + esc(label) + '</b> <span class="dn">' + esc(tag) + ' ' + Math.abs(front) + ' dn</span><span class="sub">Turn · 2nd 9 ' + dollarText(bet.turnSecond || 0) + ' · junk ' + dollarText(bet.turnJunk || 0) + '</span></span><button type="button" class="press" data-turn-go="' + esc(name) + '" data-side="' + down + '">Press</button></div>');
-      }
+      const on = !!bet.turnTaken;
+      rows.push('<div class="pressrow"><span class="grow"><b>' + esc(label) + '</b> ' + standHtml(name) + ' <span class="turnlab">Turn press</span></span>' + pressButtons(name, on, true) + '</div>');
       return;
     }
     const mode = pressModeOf(bet);
     if (mode === 'off') { quiet.push(label); return; }
+    const on = manualFromHole(bet, hole);
     const cap = pressCap(bet);
-    const used = pressesUsed(name, hole);
-    if (cap != null && used >= cap) {
+    if (cap != null && pressesUsed(name, hole) >= cap && !on) {
       rows.push('<p class="press-max">' + esc(label) + ' · Max ' + cap + ' presses</p>');
       return;
     }
-    if (manualFromHole(bet, hole)) {
-      rows.push('<div class="prow"><span class="grow"><b>' + esc(label) + '</b> Press from ' + hole + '</span><button type="button" data-press-undo="' + esc(name) + '">Undo</button></div>');
-      return;
-    }
-    if (!info.side) { quiet.push(label + ' AS'); return; }
-    const quietBtn = mode === 'auto' ? ' quiet' : '';
-    rows.push('<div class="prow' + quietBtn + '"><span class="grow"><b>' + esc(label) + '</b> <span class="dn">' + esc(info.tag) + ' ' + Math.abs(info.score) + ' dn</span></span><button type="button" class="press" data-press="' + esc(name) + '" data-side="' + info.side + '">Press</button></div>');
+    if (!info.side && !on) { quiet.push(label + ' AS'); return; }
+    const said = pressPhrase(info.sim, segmentIndex(holeNo));
+    rows.push('<div class="pressrow"><span class="grow"><b>' + esc(label) + '</b> ' + standHtml(name) + (said ? ' · ' + said : '') + '</span>' + pressButtons(name, on, false) + '</div>');
   });
   if (quiet.length) rows.push('<p class="press-quiet">' + esc(quiet.join(' · ')) + '</p>');
   el.innerHTML = rows.join('');
@@ -4681,13 +4697,9 @@ function pressManageHtml() {
     }
     const info = nineLead(name);
     const legs = (info.sim.legs || []).filter(l => l.kind === 'press');
-    const lines = legs.map((l, i) => {
-      const text = l.manual ? 'P' + (i + 1) + ' from ' + l.from + ' (M)' : 'from ' + l.from + ' (A)';
-      const drop = l.manual ? '<button type="button" class="drop" data-press-drop="' + esc(name) + '" data-from="' + l.from + '">Drop</button>' : '';
-      return '<div class="plist"><span>' + text + '</span>' + drop + '</div>';
-    }).join('');
+    const lines = legs.map((l, i) => '<div class="plist"><span>P' + (i + 1) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from + '</span></div>').join('');
     return '<p><b>' + esc(shortMatch(name)) + '</b></p>' + lines + '<div class="addline"><span>Add press from hole</span><input data-press-hole="' + esc(name) + '" value="' + (holeNo + 1) + '" inputmode="numeric" aria-label="Hole number"><button type="button" data-press-add="' + esc(name) + '">Add</button></div>';
-  }).join('') + '<p class="press-quiet">(M) manual, (A) auto. Add counts toward the nine’s max.</p></div>';
+  }).join('') + '</div>';
 }
 function ensureOfferList(name) {
   if (!amounts[name]) amounts[name] = seedMatch(false);
@@ -4711,38 +4723,36 @@ function dropManualPress(name, hole1) {
 }
 const pressEl = document.getElementById('presses');
 if (pressEl) pressEl.onclick = e => {
-  const go = e.target.closest('button[data-press]');
+  const tog = e.target.closest('button[data-press-toggle]');
   const undo = e.target.closest('button[data-press-undo]');
   const turnGo = e.target.closest('button[data-turn-go]');
   const turnUndo = e.target.closest('button[data-turn-undo]');
-  if (go) {
-    addManualPress(go.dataset.press, go.dataset.side, holeNo + 1);
+  if (tog) {
+    const name = tog.dataset.pressToggle;
+    const bet = amountFor(name) || {};
+    if (manualFromHole(bet, holeNo + 1)) dropManualPress(name, holeNo + 1);
+    else addManualPress(name, nineLead(name).side || 'a', holeNo + 1);
     drawHole();
     return;
   }
-  if (undo) {
+  if (undo && !undo.disabled) {
     dropManualPress(undo.dataset.pressUndo, holeNo + 1);
     drawHole();
     return;
   }
   if (turnGo && amounts[turnGo.dataset.turnGo]) {
-    amounts[turnGo.dataset.turnGo].turnTaken = true;
+    const bet = amounts[turnGo.dataset.turnGo];
+    bet.turnTaken = !bet.turnTaken;
     drawHole();
     return;
   }
-  if (turnUndo && amounts[turnUndo.dataset.turnUndo]) {
+  if (turnUndo && !turnUndo.disabled && amounts[turnUndo.dataset.turnUndo]) {
     amounts[turnUndo.dataset.turnUndo].turnTaken = false;
     drawHole();
   }
 };
 function onPressManage(e) {
-  const drop = e.target.closest('button[data-press-drop]');
   const add = e.target.closest('button[data-press-add]');
-  if (drop) {
-    dropManualPress(drop.dataset.pressDrop, Number(drop.dataset.from));
-    drawHole();
-    return;
-  }
   if (!add) return;
   const name = add.dataset.pressAdd;
   const input = document.querySelector('#cardStanding input[data-press-hole="' + name.replace(/"/g, '') + '"]');
@@ -4919,7 +4929,6 @@ function sideJunkRows(p, i, h, rows) {
     pushPay('KP-' + kpMark, won.map(name => ({ name: name, amt: rateOf(name) })));
   }
 }
-let bigMore = false;
 let junkArm = '';
 function paintScoreStatus() {
   const el = document.getElementById('scoreStatus');
@@ -4927,29 +4936,14 @@ function paintScoreStatus() {
   let names = [];
   try { const m = matchNames(); names = m.team.concat(m.side).filter(matchIsOn); } catch (e) { names = []; }
   const bits = ['Hole ' + (holeNo + 1)];
-  let next = '';
+  let turn = false;
   names.forEach(name => {
-    const info = nineLead(name);
-    if (!info.score) bits.push(shortMatch(name) + ' AS');
-    else bits.push(info.up + ' ' + Math.abs(info.score) + ' up');
+    bits.push(standHtml(name));
     const bet = amountFor(name) || {};
-    if (!next && bet.turnPress && firstNineDone(name) && firstNineScore(name) && !bet.turnTaken) next = 'Turn press';
-    else if (!next && info.side && pressModeOf(bet) !== 'off' && !bet.turnPress && !manualFromHole(bet, holeNo + 1)) {
-      const cap = pressCap(bet);
-      next = cap != null && pressesUsed(name, holeNo + 1) >= cap ? 'Max ' + cap + ' presses' : info.tag + ' can press';
-    } else if (!next && manualFromHole(bet, holeNo + 1)) next = 'Press from ' + (holeNo + 1);
+    if (bet.turnPress && firstNineDone(name) && firstNineScore(name) && !bet.turnTaken) turn = true;
   });
-  if (next) bits.push(next);
-  el.textContent = bits.join(' · ');
-}
-function paintBigScores() {
-  const el = document.getElementById('bigScores');
-  if (!el) return;
-  const par = Number(courseData().par[holeNo]) || 4;
-  const p = holePlayers[scoreCursor];
-  const main = [-1, 0, 1, 2].map(d => '<button type="button" data-big="' + d + '">' + (par + d) + (d === 0 ? ' par' : '') + '</button>').join('');
-  const extra = bigMore ? [-3, -2, 3, 4].map(d => '<button type="button" data-big="' + d + '">' + (par + d) + '</button>').join('') + '<button type="button" data-big-x="1">X</button>' : '';
-  el.innerHTML = '<p class="big-lab">' + esc(p ? p.id : '') + '</p><div class="big-row">' + main + '<button type="button" data-big-more="1">More</button></div>' + (extra ? '<div class="big-row">' + extra + '</div>' : '');
+  if (turn) bits.push('<span class="turnlab">Turn press</span>');
+  el.innerHTML = bits.join(' · ');
 }
 function holeJunkText() {
   const bits = [];
@@ -4970,14 +4964,6 @@ function toggleJunkMark(i, type) {
   const key = def.kp ? 'KP' : type;
   const cur = Number(holeMarks[i][holeNo][key]) || 0;
   holeMarks[i][holeNo][key] = cur ? 0 : 1;
-}
-function paintJunkChips() {
-  const el = document.getElementById('junkChips');
-  const now = document.getElementById('junkNow');
-  if (now) now.textContent = holeJunkText();
-  if (!el) return;
-  const types = JUNK_DEFS.filter(d => !d.auto && typeOn(d.id));
-  el.innerHTML = types.map(d => '<button type="button" data-chip="' + d.id + '" class="' + (junkArm === d.id ? 'on' : '') + '">' + esc(d.name) + '</button>').join('');
 }
 function drawHole() {
   padCard();
@@ -5019,18 +5005,23 @@ function drawHole() {
       payDollars += n * rate;
     });
     const sameRate = payRates.length && payRates.every(r => r === payRates[0]);
+    let junkN = 0;
+    JUNK_DEFS.forEach(def => {
+      if (def.auto || !typeOn(def.id)) return;
+      junkN += def.kp ? (Number(mark.KP) > 0 ? 1 : 0) : (Number(mark[def.id]) || 0);
+    });
     const payLine = payDollars ? '<div class="schips-pay">' + (sameRate ? dollarText(payRates[0]) + ' each · ' + dollarText(payDollars) : dollarText(payDollars)) + '</div>' : '';
     const full = String(p.name || '').trim();
     const who = full ? full + ' (' + p.id + ')' : p.id;
     const hcp = hcpLabel(p) || String(p.hcp || '0');
-    return '<div class="srow' + (i === scoreCursor ? ' picked' : '') + '"><button type="button" class="sname" data-who="' + i + '"><span class="who">' + esc(who) + '</span> <span class="meta">HCP ' + esc(hcp) + ' · ' + esc(teeFullName(p.tee) || p.tee) + '</span></button>'
+    return '<div class="srow"><button type="button" class="sname" data-who="' + i + '"><span class="who">' + esc(who) + '</span> <span class="meta">HCP ' + esc(hcp) + ' · ' + esc(teeFullName(p.tee) || p.tee) + '</span></button>'
       + rels
       + '<div class="sline"><span class="teedot">' + dot + '</span>'
       + '<button type="button" class="step" data-i="' + i + '" data-d="-1" aria-label="Lower score">−</button>'
       + '<button type="button" data-i="' + i + '" data-set="1" class="score ' + scoreCls + '"' + aria + '>' + shown + '</button>'
       + '<button type="button" class="step" data-i="' + i + '" data-d="1" aria-label="Raise score">+</button>'
       + '<button type="button" class="pick" data-i="' + i + '" data-x="1" aria-label="Pickup">X</button>'
-      + '<button type="button" class="junkbtn" data-junk-open="' + i + '">Junk' + (chips.length ? '<span class="jbadge">' + chips.length + '</span>' : '') + '</button></div>'
+      + '<button type="button" class="junkbtn" data-junk-open="' + i + '">' + (junkN ? 'More ' + junkN : 'More') + '</button></div>'
       + (chips.length ? '<div class="schips">' + chips.map(c => '<span>' + esc(c) + '</span>').join('') + '</div>' : '')
       + payLine
       + '</div>';
@@ -5039,8 +5030,6 @@ function drawHole() {
   paintUndo();
   paintNextHole();
   paintScoreStatus();
-  paintBigScores();
-  paintJunkChips();
   drawPresses();
   document.getElementById('holeJunk').innerHTML = holeBirdieLabel();
   const shape = (i, h) => {
@@ -5377,10 +5366,6 @@ document.getElementById('scores').onclick = e => {
   if (btn.dataset.junkOpen != null) { openJunkSheet(Number(btn.dataset.junkOpen)); return; }
   if (btn.dataset.who != null) {
     scoreCursor = Number(btn.dataset.who);
-    if (junkArm) {
-      pushScoreHistory();
-      toggleJunkMark(scoreCursor, junkArm);
-    }
     drawHole();
     return;
   }
@@ -5405,47 +5390,6 @@ document.getElementById('scores').onclick = e => {
   advanceScore();
   drawHole();
 };
-const bigScoresEl = document.getElementById('bigScores');
-if (bigScoresEl) bigScoresEl.onclick = e => {
-  if (e.target.closest('[data-big-more]')) { bigMore = !bigMore; paintBigScores(); return; }
-  const x = e.target.closest('[data-big-x]');
-  const big = e.target.closest('[data-big]');
-  if (!big && !x) return;
-  const i = scoreCursor;
-  if (!holePlayers[i]) return;
-  pushScoreHistory();
-  if (x) holeScores[i][holeNo] = 'X';
-  else holeScores[i][holeNo] = Math.max(1, (Number(courseData().par[holeNo]) || 4) + Number(big.dataset.big));
-  advanceScore();
-  bigMore = false;
-  drawHole();
-};
-const junkChipsEl = document.getElementById('junkChips');
-let chipHold = 0;
-let junkHeld = false;
-if (junkChipsEl) {
-  junkChipsEl.addEventListener('pointerdown', e => {
-    const chip = e.target.closest('button[data-chip]');
-    if (!chip) return;
-    junkHeld = false;
-    clearTimeout(chipHold);
-    chipHold = setTimeout(() => {
-      junkHeld = true;
-      junkArm = chip.dataset.chip;
-      pushScoreHistory();
-      toggleJunkMark(scoreCursor, junkArm);
-      drawHole();
-    }, 450);
-  });
-  junkChipsEl.addEventListener('pointerup', () => clearTimeout(chipHold));
-  junkChipsEl.addEventListener('pointercancel', () => clearTimeout(chipHold));
-  junkChipsEl.onclick = e => {
-    const chip = e.target.closest('button[data-chip]');
-    if (!chip || junkHeld) { junkHeld = false; return; }
-    junkArm = junkArm === chip.dataset.chip ? '' : chip.dataset.chip;
-    paintJunkChips();
-  };
-}
 const numberWords = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 function resolveShorthandPlayer(tok) {
   const t = String(tok || '').toUpperCase();
