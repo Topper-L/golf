@@ -447,7 +447,7 @@ test('press rows use P1 and P2', async ({ page }) => {
   await expect(page.locator('.banner.dn, .banner.up, .banner.as').first()).toBeVisible();
   const primaryMark = await page.locator('.b-primary').first().evaluate(el => /AS/.test(el.textContent || '') || !!el.querySelector('.tri'));
   expect(primaryMark).toBeTruthy();
-  await expect(page.locator('#presses')).toHaveCount(0);
+  await expect(page.locator('#presses')).toHaveCount(1);
   await page.locator('.banner').first().click();
   await expect(page.locator('.b-full').first()).toContainText('P1 from');
   await shot(page, 'banner-press');
@@ -1237,7 +1237,7 @@ test('score actions keep their size and the press list is gone', async ({ page }
     drawHole();
   });
   await expect(page.locator('#postReady')).toHaveCount(0);
-  await expect(page.locator('#presses')).toHaveCount(0);
+  await expect(page.locator('#presses')).toHaveCount(1);
   const boxes = () => page.locator('#scoreActions button').evaluateAll(els => els.filter(el => !el.hidden).map(el => {
     const parent = el.parentElement.getBoundingClientRect();
     const r = el.getBoundingClientRect();
@@ -2816,7 +2816,7 @@ test('Card picker outlines each side and grays the rest', async ({ page }) => {
   await expect(page.locator('#matchPick button[data-pick="TL"]')).toHaveClass(/on/);
   const picked = await page.locator('#matchPick button[data-pick="TL"]').evaluate(el => getComputedStyle(el).backgroundColor);
   expect(picked).toBe('rgb(31, 107, 69)');
-  await expect(page.locator('#matchPick .pick-opponents')).toContainText('v GS');
+  await expect(page.locator('#matchPick .pick-opponents')).toContainText('TL v GS');
   expect(await page.evaluate(() => cardMatchName)).toBe('TL vs GS');
   const cols = await page.locator('#card table.scorecard').first().locator('th.who').evaluateAll(els => els.map(el => ({
     id: el.textContent.trim().slice(0, 2),
@@ -2919,7 +2919,7 @@ test('Home shows the app version from the same string as the cache', async ({ pa
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const cache = (sw.match(/const CACHE = '([^']+)'/) || [])[1];
   const app = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
-  expect(cache).toBe('golf-v38');
+  expect(cache).toBe('golf-v39');
   expect(app).toBe(cache);
   await page.evaluate(() => showScreen('gate'));
   const line = page.locator('#appVersion');
@@ -2991,4 +2991,242 @@ test('tapping each player initials button selects that card view', async ({ page
       }
     }
   }
+});
+
+test('manual press starts from the hole that is down, then Undo, Drop, and Add', async ({ page }) => {
+  await page.evaluate(() => {
+    showScreen('score');
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    players = [
+      { name: 'Alex', initials: 'AB', tee: 'Blue', hcp: '0', box: false },
+      { name: 'Chris', initials: 'CD', tee: 'Blue', hcp: '0', box: false }
+    ];
+    draw();
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
+    holeScores = [pars.slice(), pars.slice()];
+    holeScores[0][0] = 4;
+    holeScores[1][0] = 6;
+    for (let h = 1; h < 18; h++) { holeScores[0][h] = null; holeScores[1][h] = null; }
+    holeMarks = holePlayers.map(() => freshMarks());
+    amounts = { 'AB vs CD': { on: true, first: 5, second: 5, overall: 5, press: 5, pressFront: 5, pressBack: 5, pressDown: 2, autoPress: false, pressMode: 'manual', player: { AB: 0, CD: 0 }, offers: [], manual: [], maxPresses: null } };
+    roundStop = null; holeNo = 1; startAt = 0; playedThru = 0; ninesPlayed = null;
+    syncPlayedNines();
+    showScreen('score');
+    drawHole();
+  });
+  await expect(page.locator('#scoreStatus')).toContainText('Hole 2');
+  await expect(page.locator('#scoreStatus')).toContainText('1 up');
+  await expect(page.locator('#presses button[data-press]')).toHaveText('Press');
+  await expect(page.locator('#presses')).toContainText('CD');
+  await expect(page.locator('#presses button[data-press]')).toHaveCount(1);
+  const tall = await page.locator('#presses button[data-press]').evaluate(el => el.getBoundingClientRect().height);
+  expect(tall).toBeGreaterThanOrEqual(44);
+  await page.locator('#scoreStatus').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-score-press');
+  await page.locator('#presses button[data-press]').tap();
+  expect(await page.evaluate(() => amounts['AB vs CD'].offers.some(o => o.from === 2 && o.status === 'yes'))).toBe(true);
+  await expect(page.locator('#presses button[data-press-undo]')).toHaveText('Undo');
+  await shot(page, 'v39-press-undo');
+  await page.locator('#presses button[data-press-undo]').tap();
+  expect(await page.evaluate(() => (amounts['AB vs CD'].offers || []).length)).toBe(0);
+  await page.locator('#presses button[data-press]').tap();
+  await page.evaluate(() => { showScreen('standing'); });
+  await expect(page.locator('#cardStanding')).toContainText('from 2 (M)');
+  await expect(page.locator('#cardStanding button.drop')).toBeVisible();
+  const added = await page.evaluate(() => {
+    swallowGhost = false;
+    window.confirm = (msg) => { window.__addAsk = msg; return false; };
+    document.querySelector('#cardStanding button[data-press-add]').click();
+    const declined = amounts['AB vs CD'].offers.length;
+    window.confirm = (msg) => { window.__addAsk = msg; return true; };
+    document.querySelector('#cardStanding input[data-press-hole]').value = '3';
+    document.querySelector('#cardStanding button[data-press-add]').click();
+    return { ask: window.__addAsk, declined, n: amounts['AB vs CD'].offers.length };
+  });
+  expect(added.declined).toBe(1);
+  expect(added.ask).toContain('Are you sure');
+  expect(added.n).toBe(2);
+  const capped = await page.evaluate(() => {
+    amounts['AB vs CD'].maxPresses = 1;
+    drawHole();
+    swallowGhost = false;
+    window.alert = (msg) => { window.__cap = msg; };
+    window.confirm = () => true;
+    document.querySelector('#cardStanding button[data-press-add]').click();
+    return window.__cap || '';
+  });
+  expect(capped).toContain('Max 1');
+  await page.locator('#cardStanding').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-match-presses');
+});
+
+test('turn press raises the 2nd 9 and the 2nd 9 junk, and all square pays nothing', async ({ page }) => {
+  const play = (square) => page.evaluate((square) => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    players = [
+      { name: 'Alex', initials: 'AB', tee: 'Blue', hcp: '0', box: false },
+      { name: 'Chris', initials: 'CD', tee: 'Blue', hcp: '0', box: false }
+    ];
+    draw();
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
+    holeScores = [pars.slice(), pars.slice()];
+    holeMarks = holePlayers.map(() => freshMarks());
+    if (!square) holeScores[1][0] = pars[0] + 1;
+    holeScores[0][9] = pars[9] - 1;
+    junkTypes.birdie.on = true;
+    junkTypes.eagle.on = false;
+    amounts = {
+      'AB vs CD': {
+        on: true, first: 10, second: 10, overall: 10, press: 0, pressFront: 0, pressBack: 0, pressDown: 2,
+        autoPress: false, pressMode: 'manual', player: { AB: 2, CD: 2 }, offers: [], manual: [],
+        turnPress: true, turnSecond: 20, turnJunk: 5, turnTaken: true
+      }
+    };
+    roundStop = null; holeNo = 9; startAt = 0; playedThru = 17; ninesPlayed = null;
+    syncPlayedNines();
+    showScreen('settle');
+    drawHole();
+    settle();
+    return { roll: lastSettle.roll, text: document.getElementById('settle').innerText };
+  }, square);
+  const pressed = await play(false);
+  expect(pressed.roll.AB).toBe(45);
+  expect(pressed.roll.CD).toBe(-45);
+  expect(pressed.text).toContain('2nd 9');
+  await page.locator('#settle').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-turn-settle');
+  await page.evaluate(() => { amounts['AB vs CD'].turnTaken = false; holeNo = 9; showScreen('score'); drawHole(); });
+  await expect(page.locator('#presses button[data-turn-go]')).toHaveText('Press');
+  await page.locator('#presses').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-turn-offer');
+  await page.evaluate(() => { swallowGhost = false; document.querySelector('#presses button[data-turn-go]').click(); });
+  await expect(page.locator('#presses')).toContainText('Turn press on');
+  await shot(page, 'v39-turn-on');
+  const square = await play(true);
+  expect(square.roll.AB).toBe(22);
+  expect(square.roll.CD).toBe(-22);
+});
+
+test('Card match buttons use both sides of the pairing', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    const ids = ['TL', 'GS', 'LB', 'AM', 'SC'];
+    players = ids.map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'TL' || id === 'GS' }));
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
+    holeScores = holePlayers.map(() => pars.slice());
+    holeMarks = holePlayers.map(() => freshMarks());
+    const stake = {};
+    ids.forEach(id => { stake[id] = 0; });
+    amounts = {};
+    matchNames().team.forEach(name => { amounts[name] = { on: true, first: 5, second: 5, overall: 5, press: 0, pressFront: 0, pressBack: 0, pressDown: 2, autoPress: false, pressMode: 'manual', player: stake, offers: [] }; });
+    roundStop = null; holeNo = 0; startAt = 0; playedThru = 8; ninesPlayed = null;
+    cardPick = 'LB'; cardMatchName = '';
+    syncPlayedNines();
+    showScreen('card');
+    drawHole();
+  });
+  const labels = await page.locator('#matchPick .pick-opponents button').allInnerTexts();
+  expect(labels.some(t => t.indexOf('LB+AM') >= 0 && t.indexOf('TL+GS') >= 0)).toBeTruthy();
+  expect(new Set(labels).size).toBe(labels.length);
+  await page.locator('#matchPick').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-card-labels');
+});
+
+test('Set to $0 stays green while every bet is zero', async ({ page }) => {
+  await page.evaluate(() => {
+    showScreen('setup');
+    document.getElementById('dFirst').value = '5';
+    paintZeroBets();
+  });
+  await expect(page.locator('#noMoney')).not.toHaveClass(/\bon\b/);
+  await page.locator('#noMoney').click();
+  await expect(page.locator('#noMoney')).toHaveClass(/\bon\b/);
+  expect(await page.locator('#noMoney').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(31, 107, 69)');
+  await page.locator('#noMoney').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-zero-bets');
+});
+
+test('big score buttons set the hole and move to the next player only', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    players = ['AB', 'CD', 'EF'].map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
+    holeScores = holePlayers.map(() => pars.map(() => null));
+    holeMarks = holePlayers.map(() => freshMarks());
+    amounts = {};
+    roundStop = null; holeNo = 0; startAt = 0; playedThru = -1; ninesPlayed = null; scoreCursor = 0;
+    syncPlayedNines();
+    showScreen('score');
+    drawHole();
+  });
+  await page.locator('#scores .sname').nth(1).tap();
+  await expect(page.locator('.big-lab')).toHaveText('CD');
+  const par = 4;
+  await page.locator('#bigScores button[data-big="0"]').tap();
+  expect(await page.evaluate(() => holeScores[1][0])).toBe(par);
+  expect(await page.evaluate(() => scoreCursor)).toBe(2);
+  expect(await page.evaluate(() => holeNo)).toBe(0);
+  await page.locator('#scores .sname').first().scrollIntoViewIfNeeded();
+  await shot(page, 'v39-big-mid');
+  await page.locator('#bigScores button[data-big="1"]').tap();
+  expect(await page.evaluate(() => ({ cursor: scoreCursor, hole: holeNo, score: holeScores[2][0] }))).toEqual({ cursor: 2, hole: 0, score: par + 1 });
+  await shot(page, 'v39-big-last');
+});
+
+test('junk chips credit the tapped player on this hole', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    players = ['AB', 'CD'].map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
+    holeScores = holePlayers.map(() => pars.map(() => null));
+    holeScores[0][0] = 4; holeScores[1][0] = 5;
+    holeMarks = holePlayers.map(() => freshMarks());
+    junkTypes.sandy.on = true;
+    amounts = {};
+    roundStop = null; holeNo = 0; startAt = 0; playedThru = 0; ninesPlayed = null;
+    syncPlayedNines();
+    showScreen('score');
+    drawHole();
+  });
+  await page.locator('#junkChips button[data-chip="sandy"]').tap();
+  await page.locator('#scores .sname').nth(1).tap();
+  expect(await page.evaluate(() => holeMarks[1][0].sandy)).toBe(1);
+  await expect(page.locator('#junkNow')).toContainText('CD');
+  await expect(page.locator('#junkNow')).toContainText('Sandy');
+  await page.locator('#junkChips').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-junk-chips');
+});
+
+test('shorthand scores preview mistakes and apply only on tap', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    players = ['AB', 'CD'].map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
+    holeScores = holePlayers.map(() => pars.map(() => null));
+    holeMarks = holePlayers.map(() => freshMarks());
+    amounts = {};
+    roundStop = null; holeNo = 0; startAt = 0; playedThru = -1; ninesPlayed = null;
+    syncPlayedNines();
+    showScreen('score');
+    drawHole();
+  });
+  await page.locator('#shorthandToggle').click();
+  await page.locator('#shorthandInput').fill('A five C four');
+  await expect(page.locator('#shorthandPreview')).toContainText('AB 5');
+  await expect(page.locator('#shorthandPreview')).toContainText('CD 4');
+  expect(await page.evaluate(() => holeScores[0][0])).toBe(null);
+  await page.locator('#shorthandApply').click();
+  expect(await page.evaluate(() => [holeScores[0][0], holeScores[1][0]])).toEqual([5, 4]);
+  await page.locator('#shorthandInput').fill('ZZ 4 A 3');
+  await expect(page.locator('#shorthandPreview')).toContainText('Unknown player ZZ');
+  await page.locator('#shorthandApply').click();
+  expect(await page.evaluate(() => holeScores[0][0])).toBe(5);
+  await page.locator('#shorthand').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-shorthand');
 });
