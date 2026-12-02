@@ -201,8 +201,10 @@ try {
   #scoreStatus .b-text { min-width:0; overflow:hidden; text-overflow:ellipsis; }
   #scoreStatus .b-tags { flex:none; margin-left:auto; }
   #scoreStatus .dn { color:#ff5a5a; }
+  #scoreStatus .up { color:#7dffb0; }
   #scoreStatus .ptag { display:inline-block; margin-left:4px; padding:0 5px; border-radius:7px; background:#fff; color:#1c2b22; font-size:11px; line-height:16px; font-weight:800; vertical-align:1px; white-space:nowrap; }
-  #scoreStatus .ptag .dn { color:#ff5a5a; }
+  #scoreStatus .ptag .dn { color:#c42318; }
+  #scoreStatus .ptag .up { color:#0d7a32; }
   #scoreStatus .b-full { margin-top:4px; padding-top:4px; border-top:1px solid rgba(255,255,255,.28); font-size:12px; font-weight:650; }
   #scoreStatus .turnlab { display:inline-block; margin-top:2px; }
   .score-history button { flex:0 0 auto; min-width:64px; min-height:44px; }
@@ -449,15 +451,16 @@ try {
   .amt-actions button { box-sizing:border-box; width:100%; min-width:0; height:44px; min-height:44px; margin:0; padding:4px 6px; font-weight:750; line-height:1.15; white-space:normal; }
   .amt-actions button[hidden] { display:none !important; }
   .start-row { display:flex; align-items:center; gap:4px; margin:8px 0; }
-  .start-row input[type="date"] { flex:1 1 auto; width:auto; min-width:7.4em; height:52px; min-height:52px; padding:0 2px; font-size:14px; }
   .start-lab { flex:none; font-size:13px; font-weight:750; color:#1c2b22; }
   .start-ctrl { display:inline-flex; align-items:center; gap:4px; }
-  .start-ctrl button { box-sizing:border-box; width:36px; min-width:36px; height:52px; min-height:52px; padding:0; font-size:22px; font-weight:750; }
-  #startHole { border:2px solid #1f6b45; color:#1f6b45; font-weight:800; background:#fff; }
+  .start-ctrl button { box-sizing:border-box; width:40px; min-width:40px; height:52px; min-height:52px; padding:0; font-size:22px; font-weight:750; }
+  #startHole { width:52px; min-width:52px; border:2px solid #1f6b45; color:#1f6b45; font-weight:800; background:#fff; }
+  .start-row input[type="date"] { flex:1 1 auto; width:auto; min-width:0; height:52px; min-height:52px; padding:0 2px; font-size:13px; }
   .setup-go { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0 0; }
   .setup-go button { box-sizing:border-box; width:100%; height:44px; min-height:44px; margin:0; }
   .home-quit { margin:8px 0 0; }
   .home-quit button { width:100%; height:44px; min-height:44px; }
+  #quitRound { color:#b42318; border-color:#b42318; background:#fff; }
   .setup-go #clearAll { color:#b42318; border-color:#b42318; background:#fff; font-size:12px; line-height:1.15; padding:4px 6px; }
   .setup-go #clearAll.armed { background:#b42318; color:#fff; border-color:#b42318; }
   .round-name-row { display:flex; align-items:flex-start; gap:8px; }
@@ -502,10 +505,14 @@ try {
   .brow .amt input { flex:1 1 auto; width:auto; min-width:0; }
   .brow .bl { font-size:11px; color:#5e6f64; font-weight:650; }
   .brow .bv.chg { color:#1f6b45; }
-  .matchtools { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:8px; align-items:stretch; margin-top:8px; }
-  .matchtools > * { grid-column:span 2; min-width:0; }
-  .matchtools > :nth-child(n+4):nth-child(-n+5) { grid-column:span 3; margin-top:8px; margin-bottom:8px; }
+  .matchtools { display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:stretch; margin-top:8px; }
+  .matchtools > * { min-width:0; }
+  .matchtools > [data-format] { grid-column:1 / -1; }
   .matchtools button, .matchtools select { width:100%; box-sizing:border-box; min-height:44px; height:44px; }
+  .matchtools button.press-off, #pressSetupSheet button.press-off { background:#e6ebe8; color:#5e6f64; border-color:#c5d1c8; }
+  .press-picks { display:flex; gap:8px; }
+  .press-picks button, #pressSetupTurn, #pressSetupCap { width:100%; box-sizing:border-box; min-height:44px; height:44px; }
+  #pressSetupCap { margin-top:8px; font:inherit; font-weight:750; }
   .sheet-card .flab { display:block; margin:8px 0 4px; }
   .sheet-card input[type="text"], .sheet-card textarea { width:100%; box-sizing:border-box; min-height:44px; font:inherit; font-weight:650; }
   .sheet-card textarea { min-height:72px; }
@@ -612,7 +619,7 @@ try {
     </div>
     <div class="card">
       <h2>Saved rounds</h2>
-      <p class="autosave-note">Rounds save automatically.</p>
+      <p class="autosave-note">Rounds automatically save when scores are entered.</p>
       <div id="runningMoney"></div>
       <div id="yearTotals"></div>
       <input id="roundSearch" type="search" placeholder="Search rounds" autocomplete="off" hidden>
@@ -784,6 +791,21 @@ try {
     <h2 id="pressSheetTitle">1st 9 Presses</h2>
     <div id="presses"></div>
     <button type="button" id="pressSheetDone" class="primary">Done</button>
+  </div>
+</div>
+<div id="pressSetupSheet" class="sheet" hidden>
+  <div class="sheet-back" data-press-setup-close></div>
+  <div class="sheet-card">
+    <h2 id="pressSetupTitle">Press</h2>
+    <div class="press-picks">
+      <button type="button" data-press-pick="auto">Auto</button>
+      <button type="button" data-press-pick="manual">Manual</button>
+      <button type="button" data-press-pick="off">Off</button>
+    </div>
+    <p><button type="button" id="pressSetupTurn">No turn press</button></p>
+    <label class="flab" for="pressSetupCap">Press limit</label>
+    <select id="pressSetupCap" aria-label="Press limit"><option value="">No limit</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+    <button type="button" id="pressSetupDone" class="primary">Done</button>
   </div>
 </div>
 <div id="statusSheet" class="sheet" hidden>
@@ -1099,11 +1121,8 @@ function drawBets() {
     ids.forEach(id => { if (a.player[id] == null) a.player[id] = playerJunkForId(id); });
     const eName = esc(name);
     const mode = pressModeOf(a);
-    const modeLabel = mode === 'off' ? 'Off' : mode === 'manual' ? 'Manual' : 'Auto';
+    const pressLabel = mode === 'off' ? 'Press Off' : mode === 'manual' ? 'Press M' : 'Press A';
     const amt = (f, value, label) => '<span class="b"><span class="bl">' + label + '</span><span class="amt"><button type="button" tabindex="-1" data-nudge="-1" aria-label="Decrease ' + label + '">−</button><input data-bet="' + eName + '" data-f="' + f + '" type="text" inputmode="decimal" value="' + value + '" aria-label="' + label + '"><button type="button" tabindex="-1" data-nudge="1" aria-label="Increase ' + label + '">+</button></span></span>';
-    const capCur = a.maxPresses == null || a.maxPresses === '' ? '' : String(Number(a.maxPresses));
-    const capOpt = (v, label) => '<option value="' + v + '"' + (capCur === String(v) ? ' selected' : '') + '>' + label + '</option>';
-    const capSelect = '<select data-bet="' + eName + '" data-cap="1" aria-label="Max presses per nine">' + capOpt('', 'No limit') + [1, 2, 3, 4].map(n => capOpt(n, String(n))).join('') + '</select>';
     const mpBtn = '<button type="button" tabindex="-1" data-format="' + eName + '" class="' + (a.mp18 ? 'on' : '') + '">' + (a.mp18 ? '18 holes' : 'Nines') + '</button>';
     const mpStake = a.mp18 ? amt('mp', Number(a.mp) || 0, '18-hole') : '';
     const junkBits = ids.map(id => '<span class="b"><span class="bl">Junk ' + esc(id) + '</span><span class="amt"><button type="button" tabindex="-1" data-nudge="-1" aria-label="Decrease junk">−</button><input data-bet="' + eName + '" data-p="' + esc(id) + '" type="text" inputmode="decimal" value="' + (a.player[id] || 0) + '" aria-label="Junk ' + esc(id) + '"><button type="button" tabindex="-1" data-nudge="1" aria-label="Increase junk">+</button></span></span>').join('');
@@ -1111,18 +1130,13 @@ function drawBets() {
       amt('first', a.first, '1st 9') + amt('second', a.second, '2nd 9') + amt('overall', a.overall, 'Overall') +
       amt(pressCols[0], a[pressCols[0]], '1st 9 press') + amt(pressCols[1], a[pressCols[1]], '2nd 9 press') +
       amt('pressDown', a.pressDown, 'Down') + mpStake + '</div><div class="matchtools"><button type="button" tabindex="-1" data-bet="' + eName + '" class="' + (a.on ? 'on' : '') + '">' + (a.on ? 'On' : 'Off') +
-      '</button><button type="button" tabindex="-1" data-mode="' + eName + '" class="' + (mode === 'off' ? 'press-off' : 'on') + '">' + modeLabel + '</button><button type="button" tabindex="-1" data-turn="' + eName + '" class="' + (a.turnPress ? 'on' : '') + '">' + (a.turnPress ? 'Turn press' : 'No turn press') + '</button>' + mpBtn + capSelect + '</div>' + (a.turnPress ? '<div class="brow">' + amt('turnSecond', a.turnSecond || 0, '2nd 9 after') + amt('turnJunk', a.turnJunk || 0, 'Junk after') + '</div>' : '') + '<div class="brow">' + junkBits + '</div></div>';
+      '</button><button type="button" tabindex="-1" data-press-setup="' + eName + '" class="' + (mode === 'off' ? 'press-off' : 'on') + '">' + pressLabel + '</button>' + mpBtn + '</div>' + (a.turnPress ? '<div class="brow">' + amt('turnSecond', a.turnSecond || 0, '2nd 9 after') + amt('turnJunk', a.turnJunk || 0, 'Junk after') + '</div>' : '') + '<div class="brow">' + junkBits + '</div></div>';
   }).join('');
   document.querySelectorAll('#bets input').forEach(el => el.oninput = () => {
     if (el.dataset.p) amounts[el.dataset.bet].player[el.dataset.p] = Number(el.value);
     else amounts[el.dataset.bet][el.dataset.f] = Number(el.value);
     refreshSetupChrome();
     paintAllMatches();
-  });
-  document.querySelectorAll('#bets select[data-cap]').forEach(el => el.onchange = () => {
-    const bet = amounts[el.dataset.bet];
-    if (!bet) return;
-    bet.maxPresses = el.value === '' ? null : Number(el.value);
   });
   armAmountFields(betsEl);
   refreshSetupChrome();
@@ -1715,6 +1729,36 @@ document.getElementById('defaults').onclick = e => {
   applyStep(btn);
 };
 armAmountFields(document.getElementById('defaults'));
+let pressSetupName = '';
+function openPressSetup(name) {
+  pressSetupName = name;
+  paintPressSetup();
+  const sheet = document.getElementById('pressSetupSheet');
+  if (sheet) sheet.hidden = false;
+}
+function paintPressSetup() {
+  const bet = amountFor(pressSetupName) || {};
+  const mode = pressModeOf(bet);
+  const title = document.getElementById('pressSetupTitle');
+  if (title) title.textContent = shortMatch(pressSetupName) || 'Press';
+  document.querySelectorAll('#pressSetupSheet [data-press-pick]').forEach(btn => {
+    const on = btn.dataset.pressPick === mode;
+    btn.classList.toggle('on', on);
+    btn.classList.toggle('press-off', btn.dataset.pressPick === 'off' && on);
+  });
+  const turn = document.getElementById('pressSetupTurn');
+  if (turn) {
+    turn.textContent = bet.turnPress ? 'Turn press' : 'No turn press';
+    turn.classList.toggle('on', !!bet.turnPress);
+  }
+  const cap = document.getElementById('pressSetupCap');
+  if (cap) cap.value = bet.maxPresses == null || bet.maxPresses === '' || !(Number(bet.maxPresses) >= 1) ? '' : String(Number(bet.maxPresses));
+}
+function closePressSetup() {
+  const sheet = document.getElementById('pressSetupSheet');
+  if (sheet) sheet.hidden = true;
+  drawBets();
+}
 document.getElementById('bets').onclick = e => {
   const format = e.target.closest('button[data-format]');
   if (format && amounts[format.dataset.format]) {
@@ -1736,16 +1780,9 @@ document.getElementById('bets').onclick = e => {
     drawBets();
     return;
   }
-  const mode = e.target.closest('button[data-mode]');
-  if (mode && amounts[mode.dataset.mode]) {
-    const bet = amounts[mode.dataset.mode];
-    const order = ['auto', 'manual', 'off'];
-    const next = order[(order.indexOf(pressModeOf(bet)) + 1) % 3];
-    bet.pressMode = next;
-    bet.autoPress = next === 'auto';
-    mode.className = next === 'off' ? 'press-off' : 'on';
-    mode.textContent = next === 'off' ? 'Off' : next === 'manual' ? 'Manual' : 'Auto';
-    refreshSetupChrome();
+  const setup = e.target.closest('button[data-press-setup]');
+  if (setup && amounts[setup.dataset.pressSetup]) {
+    openPressSetup(setup.dataset.pressSetup);
     return;
   }
   const nudge = e.target.closest('button[data-nudge]');
@@ -1761,6 +1798,34 @@ document.getElementById('bets').onclick = e => {
   btn.className = bet.on ? 'on' : '';
   btn.textContent = bet.on ? 'On' : 'Off';
   paintAllMatches();
+};
+const pressSetupSheetEl = document.getElementById('pressSetupSheet');
+if (pressSetupSheetEl) pressSetupSheetEl.onclick = e => {
+  if (e.target.id === 'pressSetupDone' || e.target.closest('[data-press-setup-close]')) { closePressSetup(); return; }
+  const pick = e.target.closest('button[data-press-pick]');
+  const bet = amountFor(pressSetupName);
+  if (!bet) return;
+  if (pick) {
+    const next = pick.dataset.pressPick;
+    bet.pressMode = next;
+    bet.autoPress = next === 'auto';
+    paintPressSetup();
+    return;
+  }
+  if (e.target.id === 'pressSetupTurn') {
+    bet.turnPress = !bet.turnPress;
+    if (bet.turnPress) {
+      if (!Number(bet.turnSecond)) bet.turnSecond = (Number(bet.second) || 0) * 2;
+      if (bet.turnJunk == null || bet.turnJunk === '') bet.turnJunk = Number(bet.player && Object.keys(bet.player).length ? bet.player[Object.keys(bet.player)[0]] : 0) || 0;
+    }
+    paintPressSetup();
+  }
+};
+const pressSetupCapEl = document.getElementById('pressSetupCap');
+if (pressSetupCapEl) pressSetupCapEl.onchange = () => {
+  const bet = amountFor(pressSetupName);
+  if (!bet) return;
+  bet.maxPresses = pressSetupCapEl.value === '' ? null : Number(pressSetupCapEl.value);
 };
 function matchCarriesSetup(a, form) {
   if (!a || !form || matchDiffers(a, form)) return false;
@@ -3622,8 +3687,14 @@ function holeMark(n) {
 function arrowMark(n) {
   n = Number(n) || 0;
   if (!n) return '<b>AS</b>';
-  if (n > 0) return '<b class="up">' + n + '<i class="tri up" aria-hidden="true"></i></b>';
-  return '<b class="dn">' + Math.abs(n) + '<i class="tri dn" aria-hidden="true"></i></b>';
+  if (n > 0) return '<b class="up">▲' + n + '</b>';
+  return '<b class="dn">▼' + Math.abs(n) + '</b>';
+}
+function statusArrow(n) {
+  n = Number(n) || 0;
+  if (!n) return 'AS';
+  if (n > 0) return '<span class="up">▲' + n + '</span>';
+  return '<span class="dn">▼' + Math.abs(n) + '</span>';
 }
 function upMark(n) {
   return arrowPlain(n);
@@ -3786,28 +3857,26 @@ function bannerCard(board) {
   const backPlayed = !!(back && back.played) && !segmentVoid(ids, 1);
   const thru = thruCount(ids);
   const povOf = score => score < 0 ? 'b' : 'a';
-  const pressPlain = (leg, pov) => {
+  const pressMark = (leg, pov) => {
     const n = Math.abs(Number(leg && leg.score) || 0);
     if (!n) return 'AS';
     const up = pov === 'a' ? Number(leg.score) > 0 : Number(leg.score) < 0;
-    return up ? (n + ' up') : (n + ' dn');
+    return statusArrow(up ? n : -n);
   };
   const tag = (presses, pov) => {
     if (!presses.length) return '';
     const leg = presses[presses.length - 1];
-    const plain = pressPlain(leg, pov);
-    const shown = / dn$/.test(plain) ? '<span class="dn">' + plain + '</span>' : plain;
-    return '<span class="ptag">P' + pressNum(sim, leg) + ' ' + shown + '</span>';
+    return '<span class="ptag">P' + pressNum(sim, leg) + ' ' + pressMark(leg, pov) + '</span>';
   };
   const lead = (score, done) => {
     const n = Math.abs(score || 0);
     const aTag = teamTag(a), bTag = teamTag(b);
-    if (done) return !score ? 'AS' : (score > 0 ? aTag : bTag) + ' won ' + n + ' up';
     if (!score) return 'AS';
-    if (score > 0) return aTag + ' ' + n + ' up · ' + bTag + ' <span class="dn">' + n + ' dn</span>';
-    return bTag + ' ' + n + ' up · ' + aTag + ' <span class="dn">' + n + ' dn</span>';
+    if (done) return (score > 0 ? aTag : bTag) + ' ' + statusArrow(n);
+    if (score > 0) return aTag + ' ' + statusArrow(n) + ' · ' + bTag + ' ' + statusArrow(-n);
+    return bTag + ' ' + statusArrow(n) + ' · ' + aTag + ' ' + statusArrow(-n);
   };
-  const line = (label, score, done, showThru, presses) => '<p class="b-line b-primary"><span class="b-text">' + label + ': ' + lead(score, done) + (showThru && thru ? ' thru ' + thru : '') + '</span>' + (presses.length ? '<span class="b-tags">' + tag(presses, povOf(score)) + '</span>' : '') + '</p>';
+  const line = (label, score, done, showThru, presses) => '<p class="b-line b-primary"><span class="b-text">' + label + ': ' + lead(score, done) + (!done && showThru && thru ? ' thru ' + thru : '') + '</span>' + (presses.length ? '<span class="b-tags">' + tag(presses, povOf(score)) + '</span>' : '') + '</p>';
   const p0 = bannerPresses(sim, 0);
   const p1 = bannerPresses(sim, 1);
   const onBack = segmentIndex(holeNo) >= 1;
@@ -3827,6 +3896,7 @@ function statusBodyHtml() {
     const a = board.sides.a, b = board.sides.b;
     const ids = a.concat(b);
     const thru = thruCount(ids);
+    const aTag = teamTag(a), bTag = teamTag(b);
     const legOf = seg => (sim.legs || []).find(l => l.kind === 'nine' && l.seg === seg);
     const say = (seg, showThru) => {
       const leg = legOf(seg);
@@ -3835,28 +3905,21 @@ function statusBodyHtml() {
       const score = played ? leg.score : 0;
       const done = seg === 0 && nineCanPay(leg, voided, false);
       const n = Math.abs(score || 0);
-      const aTag = teamTag(a), bTag = teamTag(b);
       let body = 'AS';
-      if (done) body = !score ? 'AS' : (score > 0 ? aTag : bTag) + ' won ' + n + ' up';
-      else if (score > 0) body = aTag + ' ' + n + ' up · ' + bTag + ' <span class="dn">' + n + ' dn</span>';
-      else if (score < 0) body = bTag + ' ' + n + ' up · ' + aTag + ' <span class="dn">' + n + ' dn</span>';
-      return (seg ? '2nd 9' : '1st 9') + ': ' + body + (showThru && thru ? ' thru ' + thru : '');
+      if (done) body = !score ? 'AS' : (score > 0 ? aTag : bTag) + ' ' + statusArrow(n);
+      else if (score > 0) body = aTag + ' ' + statusArrow(n) + ' · ' + bTag + ' ' + statusArrow(-n);
+      else if (score < 0) body = bTag + ' ' + statusArrow(n) + ' · ' + aTag + ' ' + statusArrow(-n);
+      return (seg ? '2nd 9' : '1st 9') + ': ' + body + (!done && showThru && thru ? ' thru ' + thru : '');
     };
     const lines = [say(0, !onBack)];
     if (onBack) lines.push(say(1, true));
-    const nineScore = seg => {
-      const leg = legOf(seg);
-      const voided = segmentVoid(ids, seg);
-      return leg && leg.played && !voided ? leg.score : 0;
-    };
-    const pov = (onBack ? nineScore(1) : nineScore(0)) < 0 ? 'b' : 'a';
-    const pressPlain = leg => {
+    const pressFull = leg => {
       const n = Math.abs(Number(leg.score) || 0);
       if (!n) return 'AS';
-      const up = pov === 'a' ? Number(leg.score) > 0 : Number(leg.score) < 0;
-      return up ? (n + ' up') : ('<span class="dn">' + n + ' dn</span>');
+      const leader = Number(leg.score) > 0 ? aTag : bTag;
+      return leader + ' ' + statusArrow(n);
     };
-    const presses = orderedPresses(sim).map(l => 'P' + pressNum(sim, l) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from + ' · ' + pressPlain(l));
+    const presses = orderedPresses(sim).map(l => 'P' + pressNum(sim, l) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from + ' · ' + pressFull(l));
     const bet = sim.bet || {};
     const turn = bet.turnPress && !bet.turnTaken ? '<p>Turn press</p>' : '';
     return '<div class="sstand"><b>' + esc(shortMatch(board.name)) + '</b><p>' + lines.join('<br>') + '</p>' + (presses.length ? '<p>' + presses.join('<br>') + '</p>' : '<p>No presses</p>') + turn + '</div>';
@@ -5089,7 +5152,8 @@ function drawHole() {
       junkN += def.kp ? (Number(mark.KP) > 0 ? 1 : 0) : (Number(mark[def.id]) || 0);
     });
     const full = String(p.name || '').trim();
-    const who = full ? full + ' (' + p.id + ')' : p.id;
+    const first = full.split(/\s+/)[0] || '';
+    const who = first ? first + ' (' + p.id + ')' : p.id;
     const hcp = hcpLabel(p) || String(p.hcp || '0');
     return '<div class="srow"><button type="button" class="sname" data-who="' + i + '"><span class="who">' + esc(who) + '</span> <span class="meta">HCP ' + esc(hcp) + ' · ' + esc(teeFullName(p.tee) || p.tee) + '</span></button>'
       + rels
@@ -5581,7 +5645,8 @@ function goNextHole() {
   const i = order.indexOf(holeNo);
   if (i >= 0 && i === order.length - 1) {
     try { drawHole(); } catch (e) {}
-    showScreen('card');
+    // Future review before Settle: check scores match, then hole-by-hole match and press, then junk. Not built.
+    showScreen('settle');
     return;
   }
   stepHole(1);
@@ -5954,7 +6019,9 @@ function roundTitle(r) {
   return (r && r.name) ? r.name : autoRoundName(r, false);
 }
 function savedRoundTitle(r) {
-  return (r && r.name) ? r.name : autoRoundName(r, true);
+  if (r && r.name) return r.name;
+  const day = String(r && r.when || '').slice(0, 10);
+  return [day, (r && r.course) || '', roundInitials(r)].filter(Boolean).join(' · ');
 }
 function liveRoundRecord() {
   return { name: roundName, when: (roundDate || '') + 'T12:00:00', course: currentCourse, players: holePlayers };
@@ -5989,7 +6056,7 @@ function drawSaved() {
     if (!r) return;
     items.push({ r: r, i: i });
   });
-  items.sort((a, b) => String(b.r.when || '').localeCompare(String(a.r.when || '')) || (a.i - b.i));
+  items.sort((a, b) => String(a.r.when || '').localeCompare(String(b.r.when || '')) || (a.i - b.i));
   if (search) search.hidden = items.length <= 8;
   const q = items.length > 8 ? roundQuery.trim().toLowerCase() : '';
   const shown = items.filter(({ r }) => {
@@ -6054,7 +6121,7 @@ document.getElementById('savedList').onclick = e => {
       const value = String(input.value || '').trim();
       input.remove();
       title.hidden = false;
-      const auto = autoRoundName(r, true);
+      const auto = savedRoundTitle(Object.assign({}, r, { name: '' }));
       r.name = value && value !== auto ? value : '';
       saveRoundArchive(list);
       if (roundId && r.id === roundId) roundName = r.name || '';
@@ -6714,9 +6781,15 @@ function holeComplete(h) {
   const hole = h == null ? holeNo : h;
   return holePlayers.length > 0 && holePlayers.every((p, i) => holeScores[i] && holeScores[i][hole] != null);
 }
+function isLastHole() {
+  const order = playOrder();
+  return order.length > 0 && order[order.length - 1] === holeNo;
+}
 function paintNextHole() {
   const post = document.getElementById('post');
-  if (post) post.classList.toggle('ready', holeComplete());
+  if (!post) return;
+  post.textContent = isLastHole() ? 'Finish' : 'Next hole';
+  post.classList.toggle('ready', holeComplete());
 }
 function advanceScore() {
   const n = holePlayers.length;
@@ -6905,15 +6978,7 @@ function runningBalances() {
 }
 function paintRunning() {
   const el = document.getElementById('runningMoney');
-  if (!el) return;
-  const totals = runningBalances();
-  const names = Object.keys(totals).sort((a, b) => a.localeCompare(b));
-  if (!names.length) { el.innerHTML = ''; return; }
-  el.innerHTML = '<p class="psec">Running ' + esc(String(appNow().getFullYear())) + '</p>' + names.map(name => {
-    const v = totals[name];
-    const cls = v > 0 ? 'up' : v < 0 ? 'dn' : '';
-    return '<p class="runline"><span>' + esc(name) + '</span><span class="' + cls + '">' + cashText(v) + '</span></p>';
-  }).join('');
+  if (el) el.innerHTML = '';
 }
 function paintYearTotals() {
   const el = document.getElementById('yearTotals');
