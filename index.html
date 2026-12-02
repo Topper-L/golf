@@ -22,11 +22,11 @@ try {
 } catch (e) { document.documentElement.setAttribute('data-font', '1'); }
 </script>
 <style>
-  html { --text: 13px; --lead: 15px; --h2: 12px; --card: 17px; --paper: 14px; --score: 34px; --banner: 18px; --banner-sub: 15px; }
-  html[data-font="0"] { --text: 12px; --lead: 14px; --h2: 11px; --card: 15px; --paper: 13px; --score: 30px; --banner: 15px; --banner-sub: 13px; }
-  html[data-font="1"] { --text: 13px; --lead: 15px; --h2: 12px; --card: 17px; --paper: 14px; --score: 34px; --banner: 18px; --banner-sub: 15px; }
-  html[data-font="2"] { --text: 16px; --lead: 18px; --h2: 13px; --card: 19px; --paper: 16px; --score: 38px; --banner: 22px; --banner-sub: 18px; }
-  html[data-font="3"] { --text: 18px; --lead: 21px; --h2: 14px; --card: 21px; --paper: 17px; --score: 42px; --banner: 26px; --banner-sub: 21px; }
+  html { --text: 13px; --lead: 15px; --h2: 12px; --card: 17px; --paper: 14px; --score: 34px; --banner: 18px; --banner-sub: 15px; --bar: 13px; }
+  html[data-font="0"] { --text: 12px; --lead: 14px; --h2: 11px; --card: 15px; --paper: 13px; --score: 30px; --banner: 15px; --banner-sub: 13px; --bar: 12px; }
+  html[data-font="1"] { --text: 13px; --lead: 15px; --h2: 12px; --card: 17px; --paper: 14px; --score: 34px; --banner: 18px; --banner-sub: 15px; --bar: 13px; }
+  html[data-font="2"] { --text: 16px; --lead: 18px; --h2: 13px; --card: 19px; --paper: 16px; --score: 38px; --banner: 22px; --banner-sub: 18px; --bar: 15px; }
+  html[data-font="3"] { --text: 18px; --lead: 21px; --h2: 14px; --card: 21px; --paper: 17px; --score: 42px; --banner: 26px; --banner-sub: 21px; --bar: 17px; }
   body { margin:0; font-family:"Avenir Next","Segoe UI",sans-serif; background:#e7efe6; color:#1c2b22; touch-action:manipulation; padding-bottom:calc(74px + env(safe-area-inset-bottom)); }
   body.gate { padding-bottom:0; }
   .topbar { position:sticky; top:0; z-index:20; display:flex; align-items:center; justify-content:space-between; gap:12px; background:#e7efe6; padding:8px 12px; padding-top:max(8px, env(safe-area-inset-top)); border-bottom:1px solid #d5e0d4; }
@@ -69,6 +69,7 @@ try {
   #card col.hgap, #paperCard table.scorecard col.hgap { width:4px; }
   #card col.cpar, #paperCard table.scorecard col.cpar { width:2em; }
   #card col.cplayer, #paperCard table.scorecard col.cplayer { width:auto; }
+  #card td.low, #card tr:nth-child(even) td.low, #card tr.current td.low { background:#e7f6ee; }
   #card col.cgap, #paperCard table.scorecard col.cgap { width:0; }
   #card col.mmatch, #paperCard table.scorecard col.mmatch { width:58px; }
   #card table.scorecard td, #card table.scorecard th { padding:3px 0; }
@@ -148,11 +149,26 @@ try {
   .match-strip { position:relative; z-index:1; display:flex; gap:8px; margin:0 0 4px; padding:4px 0 2px; background:#e7efe6; max-width:100%; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
   .match-strip[hidden] { display:none; }
   .banner { flex:0 0 100%; scroll-snap-align:start; box-sizing:border-box; border:2px solid #8a948c; background:#f4f5f4; color:#1c2b22; border-radius:14px; padding:8px 10px 6px; min-height:0; cursor:pointer; }
-  #holeView h1 { margin:0 0 4px; font-size:20px; }
-  #holeView .score-history { margin-bottom:4px; padding:2px 0; }
-  #holeView #holeJump { margin-bottom:4px; }
-  #holeView .srow { margin-bottom:8px; }
-  #holeView .sname { margin-bottom:2px; line-height:1.2; }
+  body.on-score header.topbar { display:none; }
+  .score-top { display:flex; align-items:center; gap:8px; min-height:40px; margin:0 0 4px; }
+  .score-top h1 { flex:1; margin:0; font-size:17px; font-weight:750; }
+  .score-top .fontctl { display:flex; gap:6px; }
+  .score-top .fontctl button { width:40px; height:36px; min-height:36px; padding:0; font-weight:750; }
+  #holeView #holeJump { margin:0 0 6px; }
+  #holeView .srow { margin-bottom:4px; }
+  #holeView .sname { margin-bottom:1px; line-height:1.15; min-height:0; padding:0; }
+  #holeView .sline .step, #holeView .sline .score, #holeView .sline .pick, #holeView .sline .junkbtn { min-height:40px; height:40px; }
+  #holeView .sline .score, #holeView .sline .pick { font-size:22px; }
+  .sstand { border-top:1px solid #e4ece6; padding:8px 0; }
+  .sstand p { margin:2px 0 0; font-weight:700; }
+  .sstand .dn { color:#c42318; }
+  body.on-score .score-status { top:0; }
+  #pressChip[hidden] { display:none; }
+  .press-sides { display:flex; gap:6px; margin-top:6px; }
+  .press-sides button { flex:1; min-height:44px; font-weight:750; }
+  .press-sides button.on { background:#1f6b45; color:#fff; border-color:#1f6b45; }
+  .prow-line { border-top:1px solid #e4ece6; padding:8px 0; }
+  .prow-line p { margin:2px 0 0; font-weight:700; }
   #scoreHint { margin:0 0 6px; color:#5e6f64; font-size:var(--text); }
   #scoreHint[hidden] { display:none; }
   .banner.up { border-color:#1f6b45; background:#e7f6ee; }
@@ -167,7 +183,10 @@ try {
   .banner .b-full[hidden] { display:none; }
   .banner .up, .banner b.up { color:#0d7a32; }
   .banner .dn, .banner b.dn { color:#c42318; }
-  .banner-dots { display:flex; justify-content:center; gap:6px; margin:0 0 8px; min-height:10px; }
+  .bar-teams { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:2px 0 8px; min-width:0; }
+  .bar-teams[hidden] { display:none; }
+  #barTeams { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:750; }
+  .banner-dots { display:flex; justify-content:flex-end; gap:6px; margin:0; min-height:10px; flex:none; }
   .banner-dots[hidden] { display:none; }
   .banner-dots .bdot { width:7px; height:7px; border-radius:50%; background:#c5d1c8; }
   .banner-dots .bdot.on { background:#1f6b45; }
@@ -178,6 +197,48 @@ try {
   #holeJump button.par-rest { min-width:0; padding:0 8px; font-size:12px; font-weight:800; }
   #runningMoney:empty, #yearTotals:empty { display:none; }
   .app-version { margin:4px 0 8px; text-align:center; color:#9aa89e; font-size:12px; font-weight:500; }
+  .score-status { position:sticky; top:52px; z-index:16; display:flex; margin:0 0 6px; padding:4px 0; border-radius:8px; background:#1c2b22; color:#fff; font-weight:700; line-height:1.25; overflow-x:auto; scroll-snap-type:x mandatory; }
+  #scoreStatus .banner { flex:0 0 100%; scroll-snap-align:start; background:transparent; border:0; color:#fff; border-radius:0; padding:2px 10px; min-height:0; box-shadow:none; }
+  #scoreStatus .banner.up, #scoreStatus .banner.dn, #scoreStatus .banner.as { background:transparent; border-color:transparent; color:#fff; }
+  #scoreStatus .b-line, #scoreStatus .b-primary { display:flex; align-items:center; gap:6px; margin:0; color:#fff; font-size:var(--bar); font-weight:750; line-height:1.2; white-space:nowrap; }
+  #scoreStatus .b-text { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  #scoreStatus .b-tags { flex:none; margin-left:auto; }
+  #scoreStatus .dn { color:#ff5a5a; }
+  #scoreStatus .up { color:#7dffb0; }
+  b.up, b.dn, span.up, span.dn { display:inline-block; position:relative; top:-0.12em; line-height:1; }
+  #scoreStatus .ptag { display:inline-block; margin-left:4px; padding:0 5px; border-radius:7px; background:#fff; color:#1c2b22; font-size:11px; line-height:16px; font-weight:800; vertical-align:1px; white-space:nowrap; }
+  #scoreStatus .ptag .dn { color:#c42318; }
+  #scoreStatus .ptag .up { color:#0d7a32; }
+  #scoreStatus .b-full { margin-top:4px; padding-top:4px; border-top:1px solid rgba(255,255,255,.28); font-size:12px; font-weight:650; }
+  #scoreStatus .turnlab { display:inline-block; margin-top:2px; }
+  .score-history button { flex:0 0 auto; min-width:64px; min-height:44px; }
+  #presses .dn { color:#ff5a5a; }
+  .score-status .turnlab, #presses .turnlab { margin-left:6px; }
+  button.sname { display:block; width:100%; text-align:left; background:transparent; border:0; min-height:44px; padding:4px 0; }
+  .junk-chips { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
+  .junk-chips button { min-height:44px; padding:0 10px; font-weight:750; }
+  .junk-chips button.on { background:#1f6b45; color:#fff; border-color:#1f6b45; }
+  .junk-now { margin:0 0 8px; color:#3d4f44; font-size:12px; font-weight:700; }
+  .junk-now:empty { display:none; }
+  #presses { display:flex; flex-direction:column; gap:6px; margin:0 0 8px; }
+  #presses:empty { display:none; }
+  #presses .pressrow { display:flex; align-items:center; gap:8px; min-height:44px; background:#fff; border:1px solid #1f6b45; border-radius:12px; padding:4px 8px; }
+  #presses .grow { flex:1; min-width:0; font-weight:750; line-height:1.25; }
+  #presses .pressrow button, .plist button, .addline button { box-sizing:border-box; min-height:44px; height:44px; font-weight:800; }
+  #presses button.press { flex:none; padding:0 10px; color:#5e6f64; border-color:#c5d1c8; background:#fff; }
+  #presses button.press.on { background:#1f6b45; color:#fff; border-color:#1f6b45; }
+  .press-quiet, .press-max { margin:0; color:#9aa89e; font-size:12px; font-weight:700; }
+  .shorthand { margin:0 0 8px; }
+  .shorthand > button { min-height:44px; width:auto; padding:0 14px; }
+  .shorthand input, .addline input { width:100%; box-sizing:border-box; min-height:44px; font:inherit; margin:6px 0; }
+  .addline { display:flex; align-items:center; gap:6px; margin-top:6px; }
+  .addline input { width:64px; margin:0; text-align:center; font-weight:800; }
+  .plist { display:flex; align-items:center; gap:8px; min-height:44px; border-top:1px solid #e4ece6; }
+  .plist span { flex:1; font-weight:750; }
+  button.drop { color:#b42318; border-color:#b42318; background:#fff; padding:0 12px; }
+  .press-manage { margin:8px 0; padding-top:4px; }
+  #shorthandPreview { margin:0 0 6px; font-weight:650; }
+  #shorthandPreview.bad { color:#b42318; }
   .yearhead { margin:8px 0 2px; font-weight:800; color:#1c2b22; }
   #clearMoneyAsk { background:#fff4e5; border:1px solid #e0a84a; border-radius:10px; padding:8px 10px; margin:8px 0; }
   #clearMoneyAsk[hidden] { display:none; }
@@ -222,9 +283,10 @@ try {
   #screen-settle .card-tools { justify-content:flex-end; }
   .actions { display:flex; flex-wrap:wrap; gap:8px; }
   .actions button { flex:1 1 9.5em; font-size:var(--lead); font-weight:700; min-height:48px; }
-  #scoreActions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0; }
-  #scoreActions button { box-sizing:border-box; width:100%; min-width:0; min-height:48px; margin:0; font-size:var(--lead); font-weight:700; }
-  #scoreActions #quitRound, #scoreActions #resumeRound { grid-column:1 / -1; }
+  #scoreActions { display:flex; gap:6px; margin:6px 0 8px; }
+  #scoreActions button { position:relative; box-sizing:border-box; flex:1 1 0; width:auto; min-width:0; height:44px; min-height:44px; margin:0; padding:0 4px; font-size:13px; font-weight:750; }
+  #scoreActions #post { flex:1.3 1 0; }
+  #scoreActions button[hidden] { display:none; }
   #presses, #presses p, #presses button, #presses label { font-size:var(--lead) !important; }
   #presses p { margin:0 0 12px; }
   #presses button { margin:4px 6px 0 0; min-height:44px; }
@@ -295,7 +357,8 @@ try {
   #screen-setup .defaults .ctrl input { width:3em; max-width:3.6em; flex:0 0 auto; padding:2px 0; text-align:center; }
   .setup-actions { display:flex; flex-wrap:wrap; gap:8px; }
   .setup-actions button { flex:1 1 auto; min-width:max-content; max-width:100%; }
-  #apply.on { background:#e7f3ec; color:#1f6b45; border-color:#1f6b45; box-shadow:inset 0 0 0 1px #1f6b45; }
+  #apply.on, #noMoney.on, #dPressMode.on { background:#1f6b45; color:#fff; border-color:#1f6b45; }
+  #dPressMode.mode-off { background:#e6ebe8; color:#5e6f64; border-color:#c5d1c8; }
   .amt { display:inline-flex; align-items:center; gap:1px; vertical-align:middle; }
   .amt button { min-height:28px; min-width:22px; padding:0 4px; }
   .amt input { width:3em; text-align:center; padding:2px 0; }
@@ -319,7 +382,7 @@ try {
   button.round-open .r2 { display:block; margin-top:2px; color:#5e6f64; font-weight:600; }
   button.round-name { display:block; width:100%; text-align:left; font-weight:750; font-size:var(--lead); background:transparent; border-color:transparent; padding:2px 0; white-space:normal; }
   .round-name-input { width:100%; box-sizing:border-box; font:inherit; font-weight:750; }
-  .autosave-note { display:inline-block; margin:0 0 8px; padding:4px 10px; border-radius:8px; background:#e7f3ec; color:#3d4f44; font-size:var(--lead); font-weight:650; line-height:1.3; }
+  .autosave-note, #screen-gate .autosave-note { margin:8px 0 0; color:#9aa89e; font-size:12px; font-weight:500; line-height:1.3; }
   #saveNote:empty { display:none; }
   #saveNote.banner { display:block; background:#fff4e5; color:#8a5a00; border:1px solid #e0a84a; border-radius:8px; padding:8px 10px; font-weight:700; }
   .grid .tee { display:block; font-size:8px; font-weight:800; letter-spacing:-0.08em; line-height:1; text-align:center; overflow:hidden; }
@@ -391,16 +454,17 @@ try {
   .amt-actions { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:8px; }
   .amt-actions button { box-sizing:border-box; width:100%; min-width:0; height:44px; min-height:44px; margin:0; padding:4px 6px; font-weight:750; line-height:1.15; white-space:normal; }
   .amt-actions button[hidden] { display:none !important; }
-  .start-row, .date-row { display:flex; align-items:center; gap:8px; margin:8px 0; }
-  .start-lab { flex:none; font-weight:750; color:#1c2b22; }
-  .start-ctrl { display:inline-flex; align-items:center; gap:6px; }
-  .start-ctrl button { box-sizing:border-box; width:52px; min-width:52px; height:52px; min-height:52px; padding:0; font-size:22px; font-weight:750; }
-  #startHole { border:2px solid #1f6b45; color:#1f6b45; font-weight:800; background:#fff; }
-  .date-row input[type="date"] { flex:1; min-width:0; min-height:48px; font-size:var(--lead); }
-  .setup-go { display:flex; align-items:stretch; gap:8px; margin:8px 0 0; }
-  .setup-go button { box-sizing:border-box; min-height:44px; margin:0; }
-  .setup-go #save { flex:1.45 1 0; }
-  .setup-go #clearAll, .setup-go #toGate { flex:1 1 0; }
+  .start-row { display:flex; align-items:center; gap:4px; margin:8px 0; }
+  .start-lab { flex:none; font-size:13px; font-weight:750; color:#1c2b22; }
+  .start-ctrl { display:inline-flex; align-items:center; gap:4px; }
+  .start-ctrl button { box-sizing:border-box; width:40px; min-width:40px; height:52px; min-height:52px; padding:0; font-size:22px; font-weight:750; }
+  #startHole { width:52px; min-width:52px; border:2px solid #1f6b45; color:#1f6b45; font-weight:800; background:#fff; }
+  .start-row input[type="date"] { flex:1 1 auto; width:auto; min-width:0; height:52px; min-height:52px; padding:0 2px; font-size:13px; }
+  .setup-go { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0 0; }
+  .setup-go button { box-sizing:border-box; width:100%; height:44px; min-height:44px; margin:0; }
+  .home-quit { margin:8px 0 0; }
+  .home-quit button { width:100%; height:44px; min-height:44px; }
+  #quitRound { color:#b42318; border-color:#b42318; background:#fff; }
   .setup-go #clearAll { color:#b42318; border-color:#b42318; background:#fff; font-size:12px; line-height:1.15; padding:4px 6px; }
   .setup-go #clearAll.armed { background:#b42318; color:#fff; border-color:#b42318; }
   .round-name-row { display:flex; align-items:flex-start; gap:8px; }
@@ -439,12 +503,20 @@ try {
   .hint { display:inline-block; margin:0 0 8px; padding:4px 8px; border-radius:6px; background:#e7f3ec; color:#146b34; font-size:12px; font-weight:700; }
   .povline { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
   .povchip { background:#e7f3ec; color:#146b34; border-radius:999px; padding:3px 8px; font-size:12px; font-weight:800; }
-  .brow { display:flex; flex-wrap:wrap; gap:8px 10px; }
-  .brow .b { display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; }
+  .brow { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+  .brow .b { display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; width:100%; }
+  .brow .amt { width:100%; justify-content:space-between; }
+  .brow .amt input { flex:1 1 auto; width:auto; min-width:0; }
   .brow .bl { font-size:11px; color:#5e6f64; font-weight:650; }
   .brow .bv.chg { color:#1f6b45; }
-  .matchtools { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:8px; }
-  .matchtools button, .matchtools select { min-height:44px; }
+  .matchtools { display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:stretch; margin-top:8px; }
+  .matchtools > * { min-width:0; }
+  .matchtools > [data-format] { grid-column:1 / -1; }
+  .matchtools button, .matchtools select { width:100%; box-sizing:border-box; min-height:44px; height:44px; }
+  .matchtools button.press-off, #pressSetupSheet button.press-off { background:#e6ebe8; color:#5e6f64; border-color:#c5d1c8; }
+  .press-picks { display:flex; gap:8px; }
+  .press-picks button, #pressSetupTurn, #pressSetupCap { width:100%; box-sizing:border-box; min-height:44px; height:44px; }
+  #pressSetupCap { margin-top:8px; font:inherit; font-weight:750; }
   .sheet-card .flab { display:block; margin:8px 0 4px; }
   .sheet-card input[type="text"], .sheet-card textarea { width:100%; box-sizing:border-box; min-height:44px; font:inherit; font-weight:650; }
   .sheet-card textarea { min-height:72px; }
@@ -542,6 +614,7 @@ try {
       <h2>Resume</h2>
       <p id="gateRound">No round in progress.</p>
       <p><button type="button" id="resume" class="choice" disabled>Resume</button></p>
+      <p class="home-quit"><button type="button" id="quitRound">Quit round</button><button type="button" id="resumeRound" hidden>Resume round</button></p>
     </div>
     <div class="card">
       <h2>New round</h2>
@@ -550,6 +623,7 @@ try {
     </div>
     <div class="card">
       <h2>Saved rounds</h2>
+      <p class="autosave-note">Rounds automatically save when scores are entered.</p>
       <div id="runningMoney"></div>
       <div id="yearTotals"></div>
       <input id="roundSearch" type="search" placeholder="Search rounds" autocomplete="off" hidden>
@@ -560,7 +634,7 @@ try {
         <p>Clear money history? Scores, players, courses, and Betting Setups stay. Running totals start over.</p>
         <p><button type="button" id="clearMoneyYes">Clear money</button> <button type="button" id="clearMoneyNo">Cancel</button></p>
       </div>
-      <p><button type="button" id="exportRound" tabindex="-1">Export current</button> <label class="file"><input type="file" id="importRound" accept="application/json"> Import file</label></p>
+      <p><label class="file"><input type="file" id="importRound" accept="application/json"> Import file</label></p>
     </div>
     <p id="appVersion" class="app-version"></p>
   </section>
@@ -623,8 +697,7 @@ try {
       <div class="col"><div class="lab">Strokes %</div><div class="ctrl"><button type="button" data-step="-1" data-id="dPct" aria-label="Decrease strokes percent">−</button><input id="dPct" type="text" inputmode="decimal" value="100"><button type="button" data-step="1" data-id="dPct" aria-label="Increase strokes percent">+</button></div></div>
     </div>
     <div class="amt-actions" id="amtActions">
-      <button type="button" id="dPressMode">Auto presses</button>
-      <button type="button" id="dBox">Box off</button>
+      <button type="button" id="dPressMode">Auto Press</button>
       <button type="button" id="apply" tabindex="-1">All Matches</button>
       <button type="button" id="noMoney" tabindex="-1">Set to $0</button>
       <button type="button" id="setupUpdate" hidden>Update</button>
@@ -642,20 +715,19 @@ try {
     <p id="status"></p>
     <div id="betSetupPanel"></div>
     <div id="bets"></div>
-    <div class="start-row"><span class="start-lab">Start on</span><span class="start-ctrl"><button type="button" id="startPrev" tabindex="-1" aria-label="Previous start hole">−</button> <button type="button" id="startHole" tabindex="-1">1</button> <button type="button" id="startNext" tabindex="-1" aria-label="Next start hole">+</button></span></div>
-    <div class="date-row"><span class="start-lab">Date</span><input type="date" id="roundDate"></div>
-    <div class="setup-go"><button type="button" id="save" class="primary" tabindex="-1">Start scoring</button> <button type="button" id="clearAll" tabindex="-1">Clear all scores</button> <button type="button" id="toGate" tabindex="-1">Saved rounds</button></div>
+    <div class="start-row"><span class="start-lab">Start on</span><span class="start-ctrl"><button type="button" id="startPrev" tabindex="-1" aria-label="Previous start hole">−</button> <button type="button" id="startHole" tabindex="-1">1</button> <button type="button" id="startNext" tabindex="-1" aria-label="Next start hole">+</button></span><span class="start-lab">Date</span><input type="date" id="roundDate"></div>
+    <div class="setup-go"><button type="button" id="save" class="primary" tabindex="-1">Start scoring</button> <button type="button" id="clearAll" tabindex="-1">Clear all scores</button></div>
     <p id="saveNote"></p>
   </div>
   </section>
   <section id="holeView" class="screen">
     <p class="empty-round">Start scoring from Setup.</p>
     <div class="round-body">
-    <div class="score-history"><button type="button" id="undoScore" disabled>Undo</button><button type="button" id="redoScore" disabled>Redo</button></div>
-    <div id="matchStrip" class="match-strip" hidden></div>
-    <div id="bannerDots" class="banner-dots" hidden></div>
-    <h1 id="holeTitle">Hole 1</h1>
+    <div class="score-top" id="scoreTop"><h1 id="holeTitle">Hole 1</h1></div>
     <div id="holeJump" class="hscroll"></div>
+    <div id="scoreStatus" class="score-status"></div>
+    <div class="bar-teams" id="barTeamsRow" hidden><span id="barTeams"></span><div id="bannerDots" class="banner-dots" hidden></div></div>
+    <div id="matchStrip" class="match-strip" hidden></div>
     <p id="postNote"></p>
     <p id="holeNote"></p>
     <p id="scoreHint">− and + set the score. X is a pickup.</p>
@@ -663,16 +735,9 @@ try {
       <div id="scores"></div>
       <div id="holeJunk"></div>
     </div>
-    <div class="actions" id="scoreActions"><button type="button" id="back">Back a hole</button><button type="button" id="post" class="primary">Next hole</button><button type="button" id="clearHole">Clear hole</button><button type="button" id="toSetup">Back to setup</button><button type="button" id="quitRound">Quit round</button><button type="button" id="resumeRound" hidden>Resume round</button></div>
+    <div id="shorthand" class="shorthand"><div id="shorthandBox" hidden><input id="shorthandInput" type="text" inputmode="text" autocomplete="off" aria-label="Scores in words" placeholder="A 5 B 4 C 6 D 5"><p id="shorthandPreview"></p><button type="button" id="shorthandApply" class="primary">Apply</button></div></div>
+    <div class="score-controls" id="scoreActions"><button type="button" id="shorthandToggle">Voice</button><button type="button" id="parRest">All Pars</button><button type="button" id="openPress">Press<span id="pressChip" class="jbadge" hidden></span></button><button type="button" id="post" class="primary">Next hole</button><button type="button" id="clearHole" hidden>Clear hole</button></div>
     <p id="scoreStop" class="stop-note" hidden></p>
-    <div id="quitPanel" class="quit-panel" hidden></div>
-    <p class="autosave-note">Rounds save automatically.</p>
-    <div class="card"><h2>Standing</h2><div id="standing"></div></div>
-    <div class="card" id="roundDetail">
-      <div class="round-name-row"><button type="button" id="roundName" class="round-name"></button><button type="button" id="roundRename" class="round-pencil" aria-label="Rename round">✎</button></div>
-      <p id="roundSub" class="round-sub"></p>
-      <p><button type="button" id="deleteRound">Delete</button> <button type="button" id="exportThis">Export</button></p>
-    </div>
     </div>
   </section>
   <section id="screen-card" class="screen">
@@ -724,8 +789,40 @@ try {
     <button type="button" id="junkSheetDone" class="primary">Done</button>
   </div>
 </div>
+<div id="pressSheet" class="sheet" hidden>
+  <div class="sheet-back" data-press-close></div>
+  <div class="sheet-card">
+    <h2 id="pressSheetTitle">1st 9 Presses</h2>
+    <div id="presses"></div>
+    <button type="button" id="pressSheetDone" class="primary">Done</button>
+  </div>
+</div>
+<div id="pressSetupSheet" class="sheet" hidden>
+  <div class="sheet-back" data-press-setup-close></div>
+  <div class="sheet-card">
+    <h2 id="pressSetupTitle">Press</h2>
+    <div class="press-picks">
+      <button type="button" data-press-pick="auto">Auto</button>
+      <button type="button" data-press-pick="manual">Manual</button>
+      <button type="button" data-press-pick="off">Off</button>
+    </div>
+    <p><button type="button" id="pressSetupTurn">No turn press</button></p>
+    <label class="flab" for="pressSetupCap">Press limit</label>
+    <select id="pressSetupCap" aria-label="Press limit"><option value="">No limit</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+    <button type="button" id="pressSetupDone" class="primary">Done</button>
+  </div>
+</div>
+<div id="statusSheet" class="sheet" hidden>
+  <div class="sheet-back" data-status-close></div>
+  <div class="sheet-card">
+    <h2 id="statusSheetTitle">Standing</h2>
+    <div id="statusBody"></div>
+    <button type="button" id="statusSheetDone" class="primary">Done</button>
+  </div>
+</div>
+<div id="quitPanel" class="quit-panel" hidden></div>
 <script>
-const APP_VERSION = 'golf-v38';
+const APP_VERSION = 'golf-v39';
 const courses = {
   'Wood Ranch': {
     abbr: 'WRGC',
@@ -900,6 +997,7 @@ let amounts = {};
 let quickScores = false;
 let settleView = 'both';
 let bannerOpen = {};
+let statusSheetOpen = false;
 let settleOpen = {};
 let junkSheetPlayer = -1;
 let junkOpenPlayer = '';
@@ -1027,30 +1125,22 @@ function drawBets() {
     ids.forEach(id => { if (a.player[id] == null) a.player[id] = playerJunkForId(id); });
     const eName = esc(name);
     const mode = pressModeOf(a);
-    const modeLabel = mode === 'off' ? 'Off' : mode === 'manual' ? 'Manual' : 'Auto';
+    const pressLabel = mode === 'off' ? 'Press Off' : mode === 'manual' ? 'Press M' : 'Press A';
     const amt = (f, value, label) => '<span class="b"><span class="bl">' + label + '</span><span class="amt"><button type="button" tabindex="-1" data-nudge="-1" aria-label="Decrease ' + label + '">−</button><input data-bet="' + eName + '" data-f="' + f + '" type="text" inputmode="decimal" value="' + value + '" aria-label="' + label + '"><button type="button" tabindex="-1" data-nudge="1" aria-label="Increase ' + label + '">+</button></span></span>';
-    const capCur = a.maxPresses == null || a.maxPresses === '' ? '' : String(Number(a.maxPresses));
-    const capOpt = (v, label) => '<option value="' + v + '"' + (capCur === String(v) ? ' selected' : '') + '>' + label + '</option>';
-    const capSelect = '<select data-bet="' + eName + '" data-cap="1" aria-label="Max presses per nine">' + capOpt('', 'No limit') + [1, 2, 3, 4].map(n => capOpt(n, String(n))).join('') + '</select>';
-    const mpBtn = '<button type="button" tabindex="-1" data-format="' + eName + '" class="' + (a.mp18 ? 'on' : '') + '">' + (a.mp18 ? '18 holes' : 'Nines') + '</button>';
+    const mpBtn = '<button type="button" tabindex="-1" data-format="' + eName + '" class="' + (a.mp18 ? 'on' : '') + '">' + (a.mp18 ? '18-hole match' : 'Nassau') + '</button>';
     const mpStake = a.mp18 ? amt('mp', Number(a.mp) || 0, '18-hole') : '';
     const junkBits = ids.map(id => '<span class="b"><span class="bl">Junk ' + esc(id) + '</span><span class="amt"><button type="button" tabindex="-1" data-nudge="-1" aria-label="Decrease junk">−</button><input data-bet="' + eName + '" data-p="' + esc(id) + '" type="text" inputmode="decimal" value="' + (a.player[id] || 0) + '" aria-label="Junk ' + esc(id) + '"><button type="button" tabindex="-1" data-nudge="1" aria-label="Increase junk">+</button></span></span>').join('');
     return '<div class="matchcard" data-match="' + eName + '"><div class="matchhead"><span class="title">' + eName + '</span><span class="tag muted" data-match-tag hidden></span></div><p class="hint" hidden></p><p class="povline" hidden></p><div class="brow">' +
       amt('first', a.first, '1st 9') + amt('second', a.second, '2nd 9') + amt('overall', a.overall, 'Overall') +
       amt(pressCols[0], a[pressCols[0]], '1st 9 press') + amt(pressCols[1], a[pressCols[1]], '2nd 9 press') +
       amt('pressDown', a.pressDown, 'Down') + mpStake + '</div><div class="matchtools"><button type="button" tabindex="-1" data-bet="' + eName + '" class="' + (a.on ? 'on' : '') + '">' + (a.on ? 'On' : 'Off') +
-      '</button><button type="button" tabindex="-1" data-mode="' + eName + '" class="' + (mode === 'off' ? 'press-off' : 'on') + '">' + modeLabel + '</button>' + mpBtn + capSelect + '</div><div class="brow">' + junkBits + '</div></div>';
+      '</button><button type="button" tabindex="-1" data-press-setup="' + eName + '" class="' + (mode === 'off' ? 'press-off' : 'on') + '">' + pressLabel + '</button>' + mpBtn + '</div>' + (a.turnPress ? '<div class="brow">' + amt('turnSecond', a.turnSecond || 0, '2nd 9 after') + amt('turnJunk', a.turnJunk || 0, 'Junk after') + '</div>' : '') + '<div class="brow">' + junkBits + '</div></div>';
   }).join('');
   document.querySelectorAll('#bets input').forEach(el => el.oninput = () => {
     if (el.dataset.p) amounts[el.dataset.bet].player[el.dataset.p] = Number(el.value);
     else amounts[el.dataset.bet][el.dataset.f] = Number(el.value);
     refreshSetupChrome();
     paintAllMatches();
-  });
-  document.querySelectorAll('#bets select[data-cap]').forEach(el => el.onchange = () => {
-    const bet = amounts[el.dataset.bet];
-    if (!bet) return;
-    bet.maxPresses = el.value === '' ? null : Number(el.value);
   });
   armAmountFields(betsEl);
   refreshSetupChrome();
@@ -1363,6 +1453,10 @@ function paintJunkSheet() {
   }
   const gross = holeScores[i] && holeScores[i][holeNo];
   const overPar = typeof gross === 'number' && gross > courseData().par[holeNo];
+  const chipRow = '<div class="junk-chips">' + JUNK_DEFS.filter(d => !d.auto && typeOn(d.id)).map(d => {
+    const on = d.kp ? Number(mark.KP) > 0 : Number(mark[d.id]) > 0;
+    return '<button type="button" data-chip="' + d.id + '" class="' + (on ? 'on' : '') + '">' + esc(d.name) + '</button>';
+  }).join('') + '</div><p class="sheet-note">Tap a chip to credit ' + esc(p.id) + '. Tap it again to remove.</p>';
   const buttons = JUNK_DEFS.filter(d => !d.auto && typeOn(d.id)).map(def => {
     if (def.kp) {
       const on = mark.KP > 0;
@@ -1376,7 +1470,7 @@ function paintJunkSheet() {
     const n = Number(mark[def.id]) || 0;
     return '<div class="jcount"><div><span class="jname">' + esc(def.name) + '</span><span class="jsub">' + esc(def.sub) + '</span></div><span class="jstep"><button type="button" data-count-step="-1" data-count-type="' + def.id + '" aria-label="Decrease ' + esc(def.name) + '">−</button><span class="jcount-val">' + n + '</span><button type="button" data-count-step="1" data-count-type="' + def.id + '" aria-label="Increase ' + esc(def.name) + '">+</button></span></div>';
   }).join('');
-  box.innerHTML = buttons || '<p>Turn on a junk type in Setup.</p>';
+  box.innerHTML = chipRow + (buttons || '<p>Turn on a junk type in Setup.</p>');
 }
 function openJunkSheet(i) {
   junkSheetPlayer = i;
@@ -1482,12 +1576,19 @@ if (dJunkEl) dJunkEl.addEventListener('change', () => {
 });
 const junkSheetEl = document.getElementById('junkSheet');
 if (junkSheetEl) junkSheetEl.onclick = e => {
+  const chip = e.target.closest('button[data-chip]');
+  if (chip && junkSheetPlayer >= 0) {
+    pushScoreHistory();
+    toggleJunkMark(junkSheetPlayer, chip.dataset.chip);
+    drawHole();
+    return;
+  }
   if (e.target.id === 'junkSheetDone' || e.target.closest('[data-sheet-close]')) { closeJunkSheet(); return; }
-  const step = e.target.closest('button[data-count-step]');
-  if (step) { stepSheetCount(step.dataset.countType, Number(step.dataset.countStep) || 0); return; }
-  const btn = e.target.closest('button[data-sheet-type]');
-  if (!btn || btn.disabled) return;
-  toggleSheetType(btn.dataset.sheetType);
+    const step = e.target.closest('button[data-count-step]');
+    if (step) { stepSheetCount(step.dataset.countType, Number(step.dataset.countStep) || 0); return; }
+    const btn = e.target.closest('button[data-sheet-type]');
+    if (!btn || btn.disabled) return;
+    toggleSheetType(btn.dataset.sheetType);
 };
 // iPhone Safari often never fires click for a button in a sideways scroller, or for a tap that also closes the keyboard. A tap that did not move runs the button once.
 // Safari then sends extra clicks. The bets table used to rebuild on each tap, so the second extra click landed on the next match. Keep swallowing every extra click until the tap is over, and do not rebuild the row for on/off or press mode.
@@ -1632,6 +1733,36 @@ document.getElementById('defaults').onclick = e => {
   applyStep(btn);
 };
 armAmountFields(document.getElementById('defaults'));
+let pressSetupName = '';
+function openPressSetup(name) {
+  pressSetupName = name;
+  paintPressSetup();
+  const sheet = document.getElementById('pressSetupSheet');
+  if (sheet) sheet.hidden = false;
+}
+function paintPressSetup() {
+  const bet = amountFor(pressSetupName) || {};
+  const mode = pressModeOf(bet);
+  const title = document.getElementById('pressSetupTitle');
+  if (title) title.textContent = shortMatch(pressSetupName) || 'Press';
+  document.querySelectorAll('#pressSetupSheet [data-press-pick]').forEach(btn => {
+    const on = btn.dataset.pressPick === mode;
+    btn.classList.toggle('on', on);
+    btn.classList.toggle('press-off', btn.dataset.pressPick === 'off' && on);
+  });
+  const turn = document.getElementById('pressSetupTurn');
+  if (turn) {
+    turn.textContent = bet.turnPress ? 'Turn press' : 'No turn press';
+    turn.classList.toggle('on', !!bet.turnPress);
+  }
+  const cap = document.getElementById('pressSetupCap');
+  if (cap) cap.value = bet.maxPresses == null || bet.maxPresses === '' || !(Number(bet.maxPresses) >= 1) ? '' : String(Number(bet.maxPresses));
+}
+function closePressSetup() {
+  const sheet = document.getElementById('pressSetupSheet');
+  if (sheet) sheet.hidden = true;
+  drawBets();
+}
 document.getElementById('bets').onclick = e => {
   const format = e.target.closest('button[data-format]');
   if (format && amounts[format.dataset.format]) {
@@ -1642,16 +1773,20 @@ document.getElementById('bets').onclick = e => {
     drawBets();
     return;
   }
-  const mode = e.target.closest('button[data-mode]');
-  if (mode && amounts[mode.dataset.mode]) {
-    const bet = amounts[mode.dataset.mode];
-    const order = ['auto', 'manual', 'off'];
-    const next = order[(order.indexOf(pressModeOf(bet)) + 1) % 3];
-    bet.pressMode = next;
-    bet.autoPress = next === 'auto';
-    mode.className = next === 'off' ? 'press-off' : 'on';
-    mode.textContent = next === 'off' ? 'Off' : next === 'manual' ? 'Manual' : 'Auto';
-    refreshSetupChrome();
+  const turn = e.target.closest('button[data-turn]');
+  if (turn && amounts[turn.dataset.turn]) {
+    const bet = amounts[turn.dataset.turn];
+    bet.turnPress = !bet.turnPress;
+    if (bet.turnPress) {
+      if (!Number(bet.turnSecond)) bet.turnSecond = (Number(bet.second) || 0) * 2;
+      if (bet.turnJunk == null || bet.turnJunk === '') bet.turnJunk = Number(bet.player && Object.keys(bet.player).length ? bet.player[Object.keys(bet.player)[0]] : 0) || 0;
+    }
+    drawBets();
+    return;
+  }
+  const setup = e.target.closest('button[data-press-setup]');
+  if (setup && amounts[setup.dataset.pressSetup]) {
+    openPressSetup(setup.dataset.pressSetup);
     return;
   }
   const nudge = e.target.closest('button[data-nudge]');
@@ -1668,11 +1803,49 @@ document.getElementById('bets').onclick = e => {
   btn.textContent = bet.on ? 'On' : 'Off';
   paintAllMatches();
 };
+const pressSetupSheetEl = document.getElementById('pressSetupSheet');
+if (pressSetupSheetEl) pressSetupSheetEl.onclick = e => {
+  if (e.target.id === 'pressSetupDone' || e.target.closest('[data-press-setup-close]')) { closePressSetup(); return; }
+  const pick = e.target.closest('button[data-press-pick]');
+  const bet = amountFor(pressSetupName);
+  if (!bet) return;
+  if (pick) {
+    const next = pick.dataset.pressPick;
+    bet.pressMode = next;
+    bet.autoPress = next === 'auto';
+    paintPressSetup();
+    return;
+  }
+  if (e.target.id === 'pressSetupTurn') {
+    bet.turnPress = !bet.turnPress;
+    if (bet.turnPress) {
+      if (!Number(bet.turnSecond)) bet.turnSecond = (Number(bet.second) || 0) * 2;
+      if (bet.turnJunk == null || bet.turnJunk === '') bet.turnJunk = Number(bet.player && Object.keys(bet.player).length ? bet.player[Object.keys(bet.player)[0]] : 0) || 0;
+    }
+    paintPressSetup();
+  }
+};
+const pressSetupCapEl = document.getElementById('pressSetupCap');
+if (pressSetupCapEl) pressSetupCapEl.onchange = () => {
+  const bet = amountFor(pressSetupName);
+  if (!bet) return;
+  bet.maxPresses = pressSetupCapEl.value === '' ? null : Number(pressSetupCapEl.value);
+};
 function matchCarriesSetup(a, form) {
   if (!a || !form || matchDiffers(a, form)) return false;
   const junk = Number(form.junk) || 0;
   const ids = players.filter(p => p.initials).map(p => String(p.initials).toUpperCase());
   return ids.every(id => a.player && a.player[id] != null && sameNum(a.player[id], junk));
+}
+function paintZeroBets() {
+  const btn = document.getElementById('noMoney');
+  if (!btn) return;
+  const ids = ['dFirst', 'dSecond', 'dOverall', 'dPressF', 'dPressB', 'dJunk'];
+  const zero = ids.every(id => {
+    const el = document.getElementById(id);
+    return !!el && !(Number(el.value) || 0);
+  });
+  btn.classList.toggle('on', zero);
 }
 function paintAllMatches() {
   const btn = document.getElementById('apply');
@@ -1688,7 +1861,7 @@ function paintAllMatches() {
   btn.classList.toggle('on', ready);
 }
 function blankBet(on) {
-  return { on: !!on, first: 0, second: 0, overall: 0, press: 0, pressFront: 0, pressBack: 0, pressDown: 2, autoPress: true, pressMode: 'auto', player: {}, offers: [], mp18: false, mp: 0 };
+  return { on: !!on, first: 0, second: 0, overall: 0, press: 0, pressFront: 0, pressBack: 0, pressDown: 2, autoPress: true, pressMode: 'auto', maxPresses: null, player: {}, offers: [], manual: [], mp18: false, mp: 0, turnPress: false, turnSecond: 0, turnJunk: 0, turnTaken: false };
 }
 function seedMatch(on) {
   const bet = blankBet(on);
@@ -1833,6 +2006,7 @@ function normalizeSetup(raw) {
     junk: numOr(raw.junk, 0),
     pct: raw.pct == null || raw.pct === '' ? 100 : numOr(raw.pct, 100),
     pressMode: raw.pressMode === 'manual' || raw.pressMode === 'off' ? raw.pressMode : 'auto',
+    maxPresses: raw.maxPresses == null || raw.maxPresses === '' || !(Number(raw.maxPresses) >= 1) ? null : Number(raw.maxPresses),
     box: !!raw.box,
     sandyRule: raw.sandyRule === 'updown' ? 'updown' : 'each',
     types: types
@@ -1895,8 +2069,8 @@ function playerOverrideText(id) {
 function paintSetupFlags() {
   const mode = document.getElementById('dPressMode');
   if (mode) {
-    mode.textContent = setupPressMode === 'off' ? 'Presses off' : setupPressMode === 'manual' ? 'Manual presses' : 'Auto presses';
-    mode.className = setupPressMode === 'off' ? 'press-off' : 'on';
+    mode.textContent = setupPressMode === 'off' ? 'Off' : setupPressMode === 'manual' ? 'Manual' : 'Auto';
+    mode.className = setupPressMode === 'off' ? 'mode-off' : 'on';
   }
   const box = document.getElementById('dBox');
   if (box) {
@@ -2086,6 +2260,7 @@ function refreshSetupChrome() {
     paintBetPanel();
     paintMatchCards();
     paintAllMatches();
+    paintZeroBets();
   } finally { chromeLock = false; }
 }
 function updateSelectedSetup() {
@@ -2412,6 +2587,8 @@ function copyBets() {
     bet.pressDown = values.pressDown;
     bet.pressMode = setupPressMode || 'auto';
     bet.autoPress = (setupPressMode || 'auto') === 'auto';
+    const setupCap = selectedSetup();
+    bet.maxPresses = setupCap && Number(setupCap.maxPresses) >= 1 ? Number(setupCap.maxPresses) : null;
     bet.on = stayOn;
     if (!bet.player) bet.player = {};
     players.filter(p => p.initials).forEach(p => { p.junk = junk; bet.player[String(p.initials).toUpperCase()] = junk; });
@@ -2869,16 +3046,41 @@ function missedEntryWarnings() {
   });
   return lines;
 }
+function betAtRate(bet, id, rate) {
+  const copy = Object.assign({}, bet || {});
+  copy.player = Object.assign({}, (bet && bet.player) || {});
+  copy.player[id] = rate;
+  return copy;
+}
+function turnApplies(bet) {
+  if (!bet || !bet.turnPress || !bet.turnTaken) return false;
+  const name = Object.keys(amounts).find(n => amounts[n] === bet);
+  if (!name) return false;
+  const sides = sidesOf(name);
+  let sim = null;
+  try { sim = simulateMatch(name, sides.a, sides.b); } catch (e) { return false; }
+  const front = (sim.legs || []).find(l => l.kind === 'nine' && l.seg === 0);
+  return !!(front && front.played && front.score);
+}
 function playerJunkDollars(i, matchIds, bet) {
   const id = holePlayers[i] && holePlayers[i].id;
   if (!id) return 0;
+  const turn = turnApplies(bet);
+  const turnRate = Number(bet && bet.turnJunk) || 0;
   let dollars = 0;
   for (const h of playedHoles()) {
     if (segmentVoid(matchIds, segmentIndex(h))) continue;
     if (!holeReady(matchIds, h)) continue;
-    dollars += autoGrossValue(i, h, bet, id) + manualGrossValue(i, h, bet, id);
+    const use = turn && segmentIndex(h) === 1 ? betAtRate(bet, id, turnRate) : bet;
+    dollars += autoGrossValue(i, h, use, id) + manualGrossValue(i, h, use, id);
   }
-  if (typeOn('greenie')) dollars += (kpForMatch(matchIds)[id] || 0) * typeStake('greenie', bet, id);
+  if (typeOn('greenie')) {
+    kpAwards(matchIds).forEach(a => {
+      if (a.id !== id) return;
+      const use = turn && segmentIndex(a.h) === 1 ? betAtRate(bet, id, turnRate) : bet;
+      dollars += a.units * typeStake('greenie', use, id);
+    });
+  }
   return dollars;
 }
 function autoPressOn(bet) {
@@ -2896,7 +3098,8 @@ function pressDownN(bet) {
   return n >= 1 ? n : 2;
 }
 function pressCap(bet) {
-  const n = Number(bet && bet.maxPresses);
+  if (!bet || bet.maxPresses == null || bet.maxPresses === '') return null;
+  const n = Number(bet.maxPresses);
   return n >= 1 ? n : null;
 }
 function pressesOnNine(legs, seg) {
@@ -2960,7 +3163,7 @@ function holeReady(ids, h) {
 function simulateMatch(name, a, b) {
   const bet = amountFor(name) || { first:0, second:0, overall:0, press:0, player:{} };
   const allDay = isAllDayBet(bet);
-  const auto = autoPressOn(bet);
+  const auto = autoPressOn(bet) && !(bet && bet.turnPress);
   const N = pressDownN(bet);
   const cap = pressCap(bet);
   const order = playOrder();
@@ -2971,7 +3174,7 @@ function simulateMatch(name, a, b) {
       score: 0, played: false, cells: {}, auto: false, manual: false
     };
   });
-  if (cap == null) {
+  if (cap == null && !(bet && bet.turnPress)) {
     manualPresses(bet).forEach(o => {
       const from0 = o.from - 1;
       legs.push({
@@ -2981,7 +3184,7 @@ function simulateMatch(name, a, b) {
     });
   }
   order.forEach(h => {
-    if (cap != null) {
+    if (cap != null && !(bet && bet.turnPress)) {
       manualPresses(bet).filter(o => o.from === h + 1).forEach(o => {
         const from0 = o.from - 1;
         const seg = segmentIndex(from0);
@@ -3164,6 +3367,22 @@ function cardWhoHtml(p, extra, style) {
   const hcp = hcpLabel(p);
   return '<th class="who' + (extra ? ' ' + extra : '') + '"' + (style || '') + '>' + esc(p.id) + (hcp ? '<span class="short">HCP ' + esc(hcp) + '</span>' : '') + '</th>';
 }
+function holeLow(board, h) {
+  const mark = {};
+  if (!board) return mark;
+  [board.sides.a, board.sides.b].forEach(ids => {
+    const vals = [];
+    (ids || []).forEach(id => {
+      const i = holePlayers.findIndex(p => p.id === id);
+      const v = i < 0 ? null : viewNum(i, h);
+      if (v != null) vals.push({ id: id, v: v });
+    });
+    if (!vals.length) return;
+    const best = Math.min.apply(null, vals.map(x => x.v));
+    vals.forEach(x => { if (x.v === best) mark[x.id] = true; });
+  });
+  return mark;
+}
 function matchSideMarks(board) {
   if (!board) return holePlayers.map(() => '');
   const kind = holePlayers.map(p => {
@@ -3184,7 +3403,7 @@ function sideBox(cls, edge) {
   const bits = cls.split(' ');
   const shadows = [];
   if (bits.indexOf('edge-l') >= 0) shadows.push('inset 1.5px 0 0 #1c2b22');
-  if (bits.indexOf('edge-r') >= 0) shadows.push('inset -1.5px 0 0 #1c2b22');
+  if (bits.indexOf('edge-r') >= 0) shadows.push('inset -1.5px 0 0 #1c2b22', '3px 0 0 #fff');
   if (edge === 't' || edge === 'tb') shadows.push('inset 0 1.5px 0 #1c2b22');
   if (edge === 'b' || edge === 'tb') shadows.push('inset 0 -1.5px 0 #1c2b22');
   return { cls: cls, style: shadows.length ? ' style="box-shadow:' + shadows.join(',') + '"' : '' };
@@ -3389,11 +3608,9 @@ function playerMatches(id) {
   if (sides.length) return sides;
   return activeTeamNames().filter(name => playerInMatch(name, id));
 }
-function row2Label(name, pick) {
+function row2Label(name) {
   const sides = sidesOf(name);
-  if (pick === 'box') return 'v ' + teamTag(sides.b);
-  const opp = sides.a.indexOf(pick) >= 0 ? sides.b : sides.a;
-  return 'v ' + teamTag(opp);
+  return teamTag(sides.a) + ' v ' + teamTag(sides.b);
 }
 function cardSideFlip(board) {
   if (!board || cardPick === 'all' || cardPick === 'box' || !cardPick) return false;
@@ -3410,13 +3627,16 @@ function fallbackCardPick() {
   cardPick = sideA || 'all';
 }
 function resolveCardPick() {
-  if (!cardPick && cardMatchName) {
-    cardPick = String(cardMatchName).indexOf('Box') === 0 ? 'box' : ((sidesOf(cardMatchName).a || [])[0] || '');
-  }
+  if (!cardPick && cardMatchName) cardPick = 'match';
   const teams = activeTeamNames();
   const sides = activeSideNames();
   const live = teams.concat(sides);
   if (!live.length) { cardPick = 'all'; cardMatchName = ''; return; }
+  if (cardPick === 'match') {
+    if (cardMatchName && live.indexOf(cardMatchName) >= 0) return;
+    cardMatchName = live[0];
+    return;
+  }
   if (cardPick === 'all') return;
   const pickOk = cardPick === 'box' ? teams.length > 0 : holePlayers.some(p => p.id === cardPick);
   const group = cardPick === 'box' ? teams : (pickOk ? playerMatches(cardPick) : []);
@@ -3437,14 +3657,10 @@ function paintMatchPick() {
   const sides = activeSideNames();
   if (!teams.length && !sides.length) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
-  const row1 = [pickButton('data-pick="all"', 'All', cardPick === 'all')];
-  if (teams.length) row1.push(pickButton('data-pick="box"', 'Box', cardPick === 'box'));
-  holePlayers.forEach(p => row1.push(pickButton('data-pick="' + esc(p.id) + '"', p.id, cardPick === p.id)));
-  const group = cardPick === 'box' ? teams : (cardPick === 'all' ? [] : playerMatches(cardPick));
-  const row2 = group.length
-    ? '<div class="pickrow pick-opponents">' + group.map(name => pickButton('data-match="' + esc(name) + '"', row2Label(name, cardPick), name === cardMatchName)).join('') + '</div>'
-    : '';
-  el.innerHTML = '<div class="pickrow">' + row1.join('') + '</div>' + row2;
+  const live = teams.concat(sides);
+  const allOn = !cardMatchName;
+  const buttons = [pickButton('data-pick="all"', 'All', allOn)].concat(live.map(name => pickButton('data-match="' + esc(name) + '"', row2Label(name), name === cardMatchName)));
+  el.innerHTML = '<div class="pickrow pick-opponents">' + buttons.join('') + '</div>';
 }
 function activeMatchNames() {
   let names = [];
@@ -3475,8 +3691,14 @@ function holeMark(n) {
 function arrowMark(n) {
   n = Number(n) || 0;
   if (!n) return '<b>AS</b>';
-  if (n > 0) return '<b class="up">' + n + '<i class="tri up" aria-hidden="true"></i></b>';
-  return '<b class="dn">' + Math.abs(n) + '<i class="tri dn" aria-hidden="true"></i></b>';
+  if (n > 0) return '<b class="up">▲' + n + '</b>';
+  return '<b class="dn">▼' + Math.abs(n) + '</b>';
+}
+function statusArrow(n) {
+  n = Number(n) || 0;
+  if (!n) return 'AS';
+  if (n > 0) return '<span class="up">▲' + n + '</span>';
+  return '<span class="dn">▼' + Math.abs(n) + '</span>';
 }
 function upMark(n) {
   return arrowPlain(n);
@@ -3627,80 +3849,110 @@ function stripBit(board) {
 function bannerPresses(sim, seg) {
   return orderedPresses(sim).filter(l => l.seg === seg && !sim.allDay && pressAmt(sim.bet, l.from));
 }
-function bannerCard(board, index, total) {
+function bannerCard(board) {
   const sim = board.sim || { legs: [], allDay: false, bet: {} };
-  const ids = board.sides.a.concat(board.sides.b);
+  const bet = sim.bet || {};
+  const a = board.sides.a, b = board.sides.b;
+  const ids = a.concat(b);
   const void0 = segmentVoid(ids, 0);
-  const void1 = segmentVoid(ids, 1);
   const front = (sim.legs || []).find(l => l.kind === 'nine' && l.seg === 0);
   const back = (sim.legs || []).find(l => l.kind === 'nine' && l.seg === 1);
   const frontPlayed = !!(front && front.played) && !void0;
-  const backPlayed = !!(back && back.played) && !void1;
-  const frontScore = frontPlayed ? front.score : 0;
-  const backScore = backPlayed ? back.score : 0;
-  const totalScore = (void0 ? 0 : frontScore) + (void1 ? 0 : backScore);
-  const thru = thruNumber();
-  const started = frontPlayed || backPlayed;
-  const asStand = betsAsTheyStand(board.name, board.sides.a, board.sides.b);
-  const overallDone = asStand || (nineCanPay(front, void0, false) && nineCanPay(back, void1, false) && (frontPlayed || void0) && (backPlayed || void1));
-  const primaryScore = started ? totalScore : 0;
-  const primary = arrowMark(primaryScore) + (thru ? ' thru ' + thru : '');
-  const ninePresses = seg => bannerPresses(sim, seg);
-  const collapsedNine = (label, leg, presses) => {
-    if (!leg || !leg.played) return '';
-    const marks = [arrowMark(leg.score)];
-    let more = '';
-    if (presses.length > 4) {
-      presses.slice(-3).forEach(l => marks.push(l.played ? arrowMark(l.score) : '<b>—</b>'));
-      more = ' <b class="b-more">+' + (presses.length - 3) + '</b>';
-    } else presses.forEach(l => marks.push(l.played ? arrowMark(l.score) : '<b>—</b>'));
-    return '<p class="b-line"><b>' + label + '</b> ' + marks.join(' ') + more + '</p>';
+  const backPlayed = !!(back && back.played) && !segmentVoid(ids, 1);
+  const thru = thruCount(ids);
+  const fromFirst = score => {
+    const n = Math.abs(Number(score) || 0);
+    if (!n) return 'AS';
+    return statusArrow(Number(score) > 0 ? n : -n);
   };
-  const expandedNine = (label, leg, presses) => {
-    if (!leg || !leg.played) return '';
-    const phrases = presses.map(l => 'P' + pressNum(sim, l) + ' from ' + l.from + ' ' + (l.played ? arrowMark(l.score) : '—'));
-    const head = '<p class="b-line"><b>' + label + ' orig</b> ' + arrowMark(leg.score) + (phrases.length ? ' · ' + phrases.join(' · ') : '') + '</p>';
-    return head;
-  };
-  const p0 = ninePresses(0);
-  const p1 = ninePresses(1);
-  const pressCount = p0.length + p1.length;
-  const open = !!bannerOpen[board.name];
-  const nineBit = (label, leg, presses, isVoid) => {
-    const html = collapsedNine(label, leg, presses);
-    if (!html || nineCanPay(leg, isVoid, asStand)) return html;
-    return html.replace('</p>', ' in progress</p>');
-  };
-  const summary = nineBit('1st 9', frontPlayed ? front : null, p0, void0) + nineBit('2nd 9', backPlayed ? back : null, p1, void1);
-  const overall = !started ? '' : '<p class="b-line"><b>Overall</b> ' + (overallDone ? arrowMark(totalScore) : 'in progress') + '</p>';
-  const full = open ? '<div class="b-full">' + expandedNine('1st 9', frontPlayed ? front : null, p0) + expandedNine('2nd 9', backPlayed ? back : null, p1) + '</div>' : '';
-  const tap = pressCount ? '<p class="b-tap">' + (open ? 'Tap to collapse' : 'Tap for all ' + pressCount + ' presses') + '</p>' : '';
-  const kind = statusKind(primaryScore);
-  return '<article class="banner ' + kind + '" data-banner="' + esc(board.name) + '"><p class="b-kicker">' + esc(shortMatch(board.name)) + ' · ' + (index + 1) + ' of ' + total + '</p><p class="b-primary">' + primary + '</p>' + summary + overall + full + tap + '</article>';
+  const tags = presses => presses.map(leg => '<span class="ptag">P' + pressNum(sim, leg) + ' ' + fromFirst(leg.score) + '</span>').join('');
+  const line = (label, score, holeThru, presses) => '<p class="b-line b-primary"><span class="b-text">' + label + ': ' + fromFirst(score) + (holeThru ? ' thru ' + holeThru : '') + '</span>' + (presses.length ? '<span class="b-tags">' + tags(presses) + '</span>' : '') + '</p>';
+  const p0 = bannerPresses(sim, 0);
+  const p1 = bannerPresses(sim, 1);
+  const onBack = segmentIndex(holeNo) >= 1;
+  let frontThru = 0;
+  holesOfNine(0).forEach(h => { if (holeReady(ids, h)) frontThru += 1; });
+  const rows = onBack
+    ? line('1st 9', frontPlayed ? front.score : 0, frontThru, p0) + line('2nd 9', backPlayed ? back.score : 0, thru, p1)
+    : line('1st 9', frontPlayed ? front.score : 0, thru, p0);
+  const turn = bet.turnPress && !bet.turnTaken && frontPlayed && front.score ? '<p class="b-line"><span class="turnlab">Turn press</span></p>' : '';
+  return '<article class="banner" data-banner="' + esc(board.name) + '" data-teams="' + esc(shortMatch(board.name)) + '">' + rows + turn + '</article>';
+}
+function statusBodyHtml() {
+  const boards = matchBoards();
+  if (!boards.length) return '<p>No matches on.</p>';
+  const onBack = segmentIndex(holeNo) >= 1;
+  return boards.map(board => {
+    const sim = board.sim || { legs: [], bet: {} };
+    const a = board.sides.a, b = board.sides.b;
+    const ids = a.concat(b);
+    const thru = thruCount(ids);
+    const aTag = teamTag(a), bTag = teamTag(b);
+    const legOf = seg => (sim.legs || []).find(l => l.kind === 'nine' && l.seg === seg);
+    const say = (seg, showThru) => {
+      const leg = legOf(seg);
+      const voided = segmentVoid(ids, seg);
+      const played = !!(leg && leg.played) && !voided;
+      const score = played ? leg.score : 0;
+      const done = seg === 0 && nineCanPay(leg, voided, false);
+      const n = Math.abs(score || 0);
+      const body = !score ? 'AS' : aTag + ' ' + statusArrow(score > 0 ? n : -n);
+      return (seg ? '2nd 9' : '1st 9') + ': ' + body + (showThru && thru ? ' thru ' + thru : '');
+    };
+    const lines = [say(0, !onBack)];
+    if (onBack) lines.push(say(1, true));
+    const pressFull = leg => {
+      const n = Math.abs(Number(leg.score) || 0);
+      if (!n) return aTag + ' AS';
+      return aTag + ' ' + statusArrow(Number(leg.score) > 0 ? n : -n);
+    };
+    const presses = orderedPresses(sim).map(l => 'P' + pressNum(sim, l) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from + ' · ' + pressFull(l));
+    const bet = sim.bet || {};
+    const turn = bet.turnPress && !bet.turnTaken ? '<p>Turn press</p>' : '';
+    return '<div class="sstand"><b>' + esc(shortMatch(board.name)) + '</b><p>' + lines.join('<br>') + '</p>' + (presses.length ? '<p>' + presses.join('<br>') + '</p>' : '<p>No presses</p>') + turn + '</div>';
+  }).join('');
+}
+function paintStatusSheet() {
+  const sheet = document.getElementById('statusSheet');
+  const body = document.getElementById('statusBody');
+  if (!sheet || !body) return;
+  if (statusSheetOpen) body.innerHTML = statusBodyHtml();
+  sheet.hidden = !statusSheetOpen;
 }
 function paintMatchStrip(boards) {
-  const strip = document.getElementById('matchStrip');
+  const strip = document.getElementById('scoreStatus');
+  const old = document.getElementById('matchStrip');
+  if (old) { old.hidden = true; old.innerHTML = ''; }
   const dots = document.getElementById('bannerDots');
   if (!strip) return;
   const list = boards || [];
-  strip.innerHTML = list.map((b, i) => bannerCard(b, i, list.length)).join('');
-  strip.hidden = !list.length;
+  strip.innerHTML = list.map(b => bannerCard(b)).join('');
+  const teamsRow = document.getElementById('barTeamsRow');
+  const teamsEl = document.getElementById('barTeams');
+  const showTeams = i => {
+    const cards = strip.querySelectorAll('.banner');
+    const card = cards[Math.max(0, Math.min(i, cards.length - 1))];
+    if (teamsRow) teamsRow.hidden = !cards.length;
+    if (teamsEl) teamsEl.textContent = card ? (card.getAttribute('data-teams') || '') : '';
+  };
+  showTeams(0);
   if (dots) {
     dots.hidden = list.length < 2;
     dots.innerHTML = list.map((b, i) => '<span class="bdot' + (i === 0 ? ' on' : '') + '"></span>').join('');
+    paintStatusSheet();
     if (!strip.dataset.dots) {
       strip.dataset.dots = '1';
       strip.addEventListener('scroll', () => {
         const w = strip.clientWidth || 1;
         const i = Math.round(strip.scrollLeft / w);
         dots.querySelectorAll('.bdot').forEach((d, n) => d.classList.toggle('on', n === i));
+        showTeams(i);
       }, { passive: true });
       strip.addEventListener('click', e => {
         const card = e.target.closest('.banner');
         if (!card) return;
-        const name = card.getAttribute('data-banner') || '';
-        bannerOpen[name] = !bannerOpen[name];
-        paintMatchStrip(matchBoards());
+        statusSheetOpen = true;
+        paintStatusSheet();
       });
     }
   }
@@ -4193,7 +4445,7 @@ function holeStanding() {
       const simN = simulateMatch(name, a, b);
       const nassau = nassauStatusLines(simN, simN.bet, true, { void0: segmentVoid(matchIds, 0), void1: segmentVoid(matchIds, 1), voidAll: segmentVoid(matchIds, 0) || segmentVoid(matchIds, 1), asStand: betsAsTheyStand(name, a, b) });
       const nassauHtml = nassau.length ? '<p>' + nassau.join('<br>') + '</p>' : '';
-      return '<div class="mp-block"><p><b>' + name + '</b> 18-hole<br>' + matchIds.map(id => { const p = holePlayers.find(x => x.id === id); return id + ' ' + hcpLabel(p); }).join(' · ') + '<br>' + status + '</p>' + nineTableMp(h0) + nineTableMp(h1) + po + form + nassauHtml + junkStandingHtml(a, b, matchIds, betEarly) + '</div>';
+      return '<div class="mp-block"><p><b>' + name + '</b> 18-hole match<br>' + matchIds.map(id => { const p = holePlayers.find(x => x.id === id); return id + ' ' + hcpLabel(p); }).join(' · ') + '<br>' + status + '</p>' + nineTableMp(h0) + nineTableMp(h1) + po + form + nassauHtml + junkStandingHtml(a, b, matchIds, betEarly) + '</div>';
     }
     let score = 0, played = 0;
     let lastThru = null;
@@ -4242,12 +4494,10 @@ function holeStanding() {
     dollars -= teamJunk;
     const nineTable = holes => pressGridHtml(holes, sim, bet);
     const h0 = holesOfNine(0), h1 = holesOfNine(1);
-    const statusLines = nassauStatusLines(sim, bet, true, { void0: void0, void1: void1, voidAll: voidAll, asStand: asStand });
     const openMoney = !asStand && (((frontLeg && frontLeg.played) && !frontPay) || ((backLeg && backLeg.played) && !backPay) || (Number(bet.overall) && ((frontLeg && frontLeg.played) || (backLeg && backLeg.played)) && !(legSettled(frontLeg) && legSettled(backLeg)) && !voidAll));
     const running = dollars ? (dollars > 0 ? b.join('+') : a.join('+')) + ' +' + dollarText(dollars) : (openMoney ? 'in progress' : 'even');
     const hcps = matchIds.map(id => { const p = holePlayers.find(x => x.id === id); return id + ' ' + hcpLabel(p); }).join(' · ');
-    const statusHtml = statusLines.length ? '<p>' + statusLines.join('<br>') + '</p>' : '';
-    return '<div class="mstand"><p><b>' + name + '</b> ' + running + '<br>' + hcps + '<br>' + label + (played ? ' thru ' + thruCount(matchIds) : '') + (void0 || void1 ? ' · void nine' : '') + '</p>' + nineTable(h0) + nineTable(h1) + statusHtml + junkStandingHtml(a, b, matchIds, bet) + '</div>';
+    return '<div class="mstand"><p><b>' + name + '</b> ' + running + '<br>' + label + (played ? ' thru ' + thruCount(matchIds) : '') + '<br>' + hcps + (void0 || void1 ? ' · void nine' : '') + '</p>' + nineTable(h0) + nineTable(h1) + junkStandingHtml(a, b, matchIds, bet) + '</div>';
   }).join('');
 }
 function splitComp(amount, a, b) {
@@ -4330,7 +4580,9 @@ function settle() {
     const frontPay = nineCanPay(frontLeg, void0, asIs);
     const backPay = nineCanPay(backLeg, void1, asIs);
     const front = !frontPay || void0 ? 0 : money(frontLeg ? frontLeg.score : 0, bet.first);
-    const back = !backPay || void1 ? 0 : money(backLeg ? backLeg.score : 0, bet.second);
+    const frontScore = frontLeg && frontLeg.played ? frontLeg.score : 0;
+    const backAmt = (bet.turnPress && bet.turnTaken && frontScore) ? (Number(bet.turnSecond) || 0) : (Number(bet.second) || 0);
+    const back = !backPay || void1 ? 0 : money(backLeg ? backLeg.score : 0, backAmt);
     const pressLegs = sim.legs.filter(l => l.kind === 'press').sort((x, y) => x.from - y.from || (x.manual - y.manual));
     const frontPressLegs = pressLegs.filter(p => p.seg === 0);
     const backPressLegs = pressLegs.filter(p => p.seg === 1);
@@ -4381,7 +4633,7 @@ function settle() {
       if (!pressAmt(bet, leg.from)) return;
       pushLeg('Press from ' + leg.from + ' ' + tag(leg), nineCanPay(leg, void0, asIs), !!leg.played, frontPress[i]);
     });
-    if (Number(bet.second)) pushLeg('2nd 9', backPay, !!(backLeg && backLeg.played), back);
+    if (backAmt) pushLeg('2nd 9', backPay, !!(backLeg && backLeg.played), back);
     backPressLegs.forEach((leg, i) => {
       if (!pressAmt(bet, leg.from)) return;
       pushLeg('Press from ' + leg.from + ' ' + tag(leg), nineCanPay(leg, void1, asIs), !!leg.played, backPress[i]);
@@ -4404,7 +4656,7 @@ function settle() {
       else if (asIs && mp.score) unit = mp.score > 0 ? 1 : -1;
       mpPay = voidAll ? 0 : money(unit, stake);
       mpSaid = mpPlain(mp, a, b);
-      comps.push({ label: (a.length > 1 || b.length > 1) ? '18-hole' : '18-hole ' + mpSaid, amount: mpPay });
+      comps.push({ label: (a.length > 1 || b.length > 1) ? '18-hole match' : '18-hole match ' + mpSaid, amount: mpPay });
     }
     const owed = dollars + mpPay;
     const teamMatch = a.length > 1 && b.length > 1;
@@ -4511,80 +4763,179 @@ function livePressText(name) {
   try { sim = simulateMatch(name, sides.a, sides.b); } catch (e) { return ''; }
   return (sim.legs || []).filter(l => l.kind === 'press' && l.holes.indexOf(holeNo) >= 0).map(pressLegLine).join('. ');
 }
+function nineLead(name) {
+  const sides = sidesOf(name);
+  let sim = null;
+  try { sim = simulateMatch(name, sides.a, sides.b); } catch (e) { sim = { legs: [] }; }
+  const leg = (sim.legs || []).find(l => l.kind === 'nine' && l.seg === segmentIndex(holeNo));
+  const score = leg && leg.played ? leg.score : 0;
+  const side = score > 0 ? 'b' : score < 0 ? 'a' : '';
+  const tag = side === 'a' ? teamTag(sides.a) : side === 'b' ? teamTag(sides.b) : '';
+  const up = score > 0 ? teamTag(sides.a) : score < 0 ? teamTag(sides.b) : '';
+  return { sides: sides, sim: sim, score: score, side: side, tag: tag, up: up };
+}
+function firstNineDone(name) {
+  const sides = sidesOf(name);
+  const ids = sides.a.concat(sides.b);
+  const holes = holesOfNine(0);
+  return holes.length > 0 && holes.every(h => holeReady(ids, h));
+}
+function firstNineScore(name) {
+  const info = nineLead(name);
+  const front = (info.sim.legs || []).find(l => l.kind === 'nine' && l.seg === 0);
+  return front && front.played ? front.score : 0;
+}
+function pressesUsed(name, hole1) {
+  const info = nineLead(name);
+  return (info.sim.legs || []).filter(l => l.kind === 'press' && l.seg === segmentIndex((hole1 || holeNo + 1) - 1)).length;
+}
+function manualFromHole(bet, hole1) {
+  return !!((bet.offers || []).some(o => Number(o.from) === hole1 && o.status === 'yes') || (bet.manual || []).some(h => Number(h) === hole1));
+}
+function standHtml(name) {
+  const info = nineLead(name);
+  const a = teamTag(info.sides.a);
+  const b = teamTag(info.sides.b);
+  const n = Math.abs(info.score);
+  if (!info.score) return esc(a) + ' vs ' + esc(b) + ' AS';
+  if (info.score > 0) return esc(a) + ' ' + n + ' up vs ' + esc(b) + ' <span class="dn">' + n + ' dn</span>';
+  return esc(b) + ' ' + n + ' up vs ' + esc(a) + ' <span class="dn">' + n + ' dn</span>';
+}
+function pressPhrase(sim, seg) {
+  return ((sim && sim.legs) || []).filter(l => l.kind === 'press' && (seg == null || l.seg === seg)).map(l => 'P' + pressNum(sim, l) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from).join(' · ');
+}
+function manualFromSide(bet, hole1, side) {
+  return !!((bet.offers || []).some(o => Number(o.from) === hole1 && o.by === side && o.status === 'yes'));
+}
 function drawPresses() {
   const el = document.getElementById('presses');
+  const title = document.getElementById('pressSheetTitle');
+  const chip = document.getElementById('pressChip');
+  const sheet = document.getElementById('pressSheet');
   if (!el) return;
-  const m = matchNames();
-  const names = m.team.concat(m.side).filter(matchIsOn);
-  const hole = holeNo + 1;
-  if (!names.length) { el.innerHTML = '<p>No matches on.</p>'; return; }
-  el.innerHTML = names.map(name => {
+  let names = [];
+  try { const m = matchNames(); names = m.team.concat(m.side).filter(matchIsOn); } catch (e) { names = []; }
+  const seg = segmentIndex(holeNo);
+  const nine = seg >= 1 ? '2nd 9' : '1st 9';
+  if (title) title.textContent = nine + ' Presses';
+  let total = 0;
+  const rows = names.map(name => {
     const bet = amountFor(name) || {};
-    const sides = sidesOf(name);
-    const amt = pressAmt(bet, hole);
-    const offers = (bet.offers || []).filter(o => Number(o.from) === hole);
-    const mode = pressModeOf(bet);
-    const tagA = teamTag(sides.a);
-    const tagB = teamTag(sides.b);
-    const sideBtn = (side, tag) => {
-      const mine = offers.find(o => o.by === side && o.status !== 'no');
-      if (!mine) return '<button type="button" data-offer="' + esc(name) + '" data-side="' + side + '">' + esc(tag) + ': offer a ' + dollarText(amt) + ' press</button>';
-      if (mine.status === 'yes') return esc(tag) + ' press on from this hole <button type="button" data-drop="' + esc(name) + '" data-side="' + side + '">Drop</button>';
-      const other = side === 'a' ? tagB : tagA;
-      return esc(tag) + ' offered a ' + dollarText(amt) + ' press · ' + esc(other) + ' <button type="button" data-answer="yes" data-offername="' + esc(name) + '" data-side="' + side + '">Accept</button> <button type="button" data-answer="no" data-offername="' + esc(name) + '" data-side="' + side + '">Decline</button>';
-    };
-    const live = livePressText(name);
-    const cap = pressCap(bet);
-    let sim = null;
-    if (mode !== 'off') { try { sim = simulateMatch(name, sides.a, sides.b); } catch (e) {} }
-    const segPresses = sim ? sim.legs.filter(l => l.kind === 'press' && l.seg === segmentIndex(holeNo)) : [];
-    const capped = cap != null && segPresses.length >= cap;
-    const offerHtml = capped ? 'Max ' + cap + ' presses on this nine.' : sideBtn('a', tagA) + '<br>' + sideBtn('b', tagB);
-    let body = 'Presses off';
-    if (mode === 'auto') {
-      body = 'Auto press ' + dollarText(amt) + ' at ' + pressDownN(bet) + ' down' + (live ? '<br>' + esc(live) : '') + '<br>' + offerHtml;
-    } else if (mode === 'manual') {
-      body = (live ? esc(live) + '<br>' : '') + offerHtml;
+    const info = nineLead(name);
+    const legs = (info.sim.legs || []).filter(l => l.kind === 'press' && l.seg === seg);
+    total += legs.length;
+    if (bet.turnPress) {
+      const on = !!bet.turnTaken;
+      const down = firstNineScore(name);
+      const tag = !down ? '' : (down > 0 ? teamTag(info.sides.b) : teamTag(info.sides.a));
+      const btn = down ? '<div class="press-sides"><button type="button" class="' + (on ? 'on' : '') + '" data-turn-go="' + esc(name) + '">' + esc(tag) + ' press</button></div>' : '';
+      return '<div class="prow-line"><b>' + esc(shortMatch(name)) + '</b><p>' + nine + ': ' + (on ? '1P (M)' : '0P (M)') + '</p>' + btn + '</div>';
     }
-    const earlier = mode === 'off' ? '' : (sim ? sim.legs : []).filter(l => l.kind === 'press' && l.manual && l.from !== hole).map(l => 'h' + l.from).join(', ');
-    return '<p><b>' + esc(shortMatch(name)) + '</b><br>' + body + (earlier ? '<br>Accepted ' + earlier : '') + '</p>';
-  }).join('');
+    const mode = pressModeOf(bet);
+    if (mode === 'off') return '<div class="prow-line"><b>' + esc(shortMatch(name)) + '</b><p>Off</p></div>';
+    if (mode === 'auto') {
+      const lines = legs.filter(l => !l.manual).map(l => nine + ': P' + pressNum(info.sim, l) + ' hole ' + l.from + ' (A)');
+      return '<div class="prow-line"><b>' + esc(shortMatch(name)) + '</b><p>' + (lines.join('<br>') || nine + ': Auto') + '</p></div>';
+    }
+    const n = legs.filter(l => l.manual).length;
+    const buttons = ['a', 'b'].map(side => {
+      const tag = teamTag(side === 'a' ? info.sides.a : info.sides.b);
+      const pressed = manualFromSide(bet, holeNo + 1, side);
+      const can = !info.score || info.side === side || pressed;
+      if (!can) return '';
+      return '<button type="button" class="' + (pressed ? 'on' : '') + '" data-press-toggle="' + esc(name) + '" data-side="' + side + '">' + esc(tag) + ' press</button>';
+    }).join('');
+    return '<div class="prow-line"><b>' + esc(shortMatch(name)) + '</b><p>' + nine + ': ' + n + 'P (M)</p><div class="press-sides">' + buttons + '</div></div>';
+  });
+  el.innerHTML = rows.join('') || '<p>No matches on.</p>';
+  if (chip) { chip.hidden = total < 1; chip.textContent = total ? String(total) : ''; }
+  if (sheet) sheet.hidden = !pressSheetOpen;
+}
+function pressManageHtml() {
+  let names = [];
+  try { const m = matchNames(); names = m.team.concat(m.side).filter(matchIsOn); } catch (e) { names = []; }
+  if (!names.length) return '';
+  return '<div class="press-manage"><h2>Presses</h2>' + names.map(name => {
+    const bet = amountFor(name) || {};
+    if (bet.turnPress) {
+      const on = bet.turnTaken && firstNineScore(name);
+      return '<p><b>' + esc(shortMatch(name)) + '</b></p><p>' + (on ? 'Turn press on · 2nd 9 ' + dollarText(bet.turnSecond || 0) + ' · junk ' + dollarText(bet.turnJunk || 0) : 'No turn press') + '</p>';
+    }
+    const info = nineLead(name);
+    const legs = (info.sim.legs || []).filter(l => l.kind === 'press');
+    const lines = legs.map((l, i) => '<div class="plist"><span>P' + (i + 1) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from + '</span></div>').join('');
+    return '<p><b>' + esc(shortMatch(name)) + '</b></p>' + lines + '<div class="addline"><span>Add press from hole</span><input data-press-hole="' + esc(name) + '" value="' + (holeNo + 1) + '" inputmode="numeric" aria-label="Hole number"><button type="button" data-press-add="' + esc(name) + '">Add</button></div>';
+  }).join('') + '</div>';
 }
 function ensureOfferList(name) {
   if (!amounts[name]) amounts[name] = seedMatch(false);
   if (!amounts[name].offers) amounts[name].offers = [];
   return amounts[name];
 }
+function addManualPress(name, side, hole1) {
+  const bet = ensureOfferList(name);
+  if (bet.turnPress) return false;
+  const cap = pressCap(bet);
+  if (cap != null && pressesUsed(name, hole1) >= cap) return false;
+  if (!bet.offers) bet.offers = [];
+  bet.offers = bet.offers.filter(o => !(Number(o.from) === hole1 && o.by === side));
+  bet.offers.push({ from: hole1, by: side, status: 'yes' });
+  return true;
+}
+function dropManualPress(name, hole1, side) {
+  const bet = ensureOfferList(name);
+  bet.offers = (bet.offers || []).filter(o => !(Number(o.from) === hole1 && (!side || o.by === side)));
+  if (!side && bet.manual) bet.manual = bet.manual.filter(h => Number(h) !== hole1);
+}
+let pressSheetOpen = false;
 const pressEl = document.getElementById('presses');
 if (pressEl) pressEl.onclick = e => {
-  const hole = holeNo + 1;
-  const offer = e.target.closest('button[data-offer]');
-  const answer = e.target.closest('button[data-answer]');
-  const drop = e.target.closest('button[data-drop]');
-  if (offer) {
-    const bet = ensureOfferList(offer.dataset.offer);
-    const side = offer.dataset.side;
-    bet.offers = bet.offers.filter(o => !(Number(o.from) === hole && o.by === side));
-    bet.offers.push({ from: hole, by: side, status: 'open' });
+  const tog = e.target.closest('button[data-press-toggle]');
+  const undo = e.target.closest('button[data-press-undo]');
+  const turnGo = e.target.closest('button[data-turn-go]');
+  const turnUndo = e.target.closest('button[data-turn-undo]');
+  if (tog) {
+    const name = tog.dataset.pressToggle;
+    const side = tog.dataset.side || nineLead(name).side || 'a';
+    const bet = amountFor(name) || {};
+    if (manualFromSide(bet, holeNo + 1, side)) dropManualPress(name, holeNo + 1, side);
+    else addManualPress(name, side, holeNo + 1);
     drawHole();
     return;
   }
-  if (answer) {
-    const bet = ensureOfferList(answer.dataset.offername);
-    const side = answer.dataset.side;
-    const row = bet.offers.find(o => Number(o.from) === hole && o.by === side && o.status === 'open');
-    if (row) row.status = answer.dataset.answer === 'yes' ? 'yes' : 'no';
+  if (undo && !undo.disabled) {
+    dropManualPress(undo.dataset.pressUndo, holeNo + 1);
     drawHole();
     return;
   }
-  if (drop) {
-    const bet = ensureOfferList(drop.dataset.drop);
-    const side = drop.dataset.side;
-    bet.offers = bet.offers.filter(o => !(Number(o.from) === hole && o.by === side));
-    if (bet.manual) bet.manual = bet.manual.filter(h => Number(h) !== hole);
+  if (turnGo && amounts[turnGo.dataset.turnGo]) {
+    const bet = amounts[turnGo.dataset.turnGo];
+    bet.turnTaken = !bet.turnTaken;
+    drawHole();
+    return;
+  }
+  if (turnUndo && !turnUndo.disabled && amounts[turnUndo.dataset.turnUndo]) {
+    amounts[turnUndo.dataset.turnUndo].turnTaken = false;
     drawHole();
   }
 };
+function onPressManage(e) {
+  const add = e.target.closest('button[data-press-add]');
+  if (!add) return;
+  const name = add.dataset.pressAdd;
+  const input = document.querySelector('#cardStanding input[data-press-hole="' + name.replace(/"/g, '') + '"]');
+  const hole1 = Number(input && input.value) || (holeNo + 1);
+  if (!window.confirm('Are you sure?')) return;
+  const bet = amountFor(name) || {};
+  const cap = pressCap(bet);
+  if (cap != null && pressesUsed(name, hole1) >= cap) {
+    window.alert('Max ' + cap + ' presses');
+    return;
+  }
+  const info = nineLead(name);
+  addManualPress(name, info.side || 'a', hole1);
+  drawHole();
+}
 function parForPlayer(p, h) {
   const course = courseData() || {};
   const tee = p && (teeFullName(p.tee) || p.tee);
@@ -4746,6 +5097,28 @@ function sideJunkRows(p, i, h, rows) {
     pushPay('KP-' + kpMark, won.map(name => ({ name: name, amt: rateOf(name) })));
   }
 }
+let junkArm = '';
+function paintScoreStatus() {}
+function holeJunkText() {
+  const bits = [];
+  holePlayers.forEach((p, i) => {
+    const mark = holeMarks[i] && holeMarks[i][holeNo];
+    if (!mark) return;
+    JUNK_DEFS.forEach(def => {
+      if (def.auto || !typeOn(def.id)) return;
+      const n = def.kp ? Number(mark.KP) || 0 : Number(mark[def.id]) || 0;
+      if (n) bits.push(p.id + ' ' + def.name + (n > 1 ? ' ×' + n : ''));
+    });
+  });
+  return bits.join(' · ');
+}
+function toggleJunkMark(i, type) {
+  if (!holeMarks[i] || !holeMarks[i][holeNo]) return;
+  const def = junkDef(type);
+  const key = def.kp ? 'KP' : type;
+  const cur = Number(holeMarks[i][holeNo][key]) || 0;
+  holeMarks[i][holeNo][key] = cur ? 0 : 1;
+}
 function drawHole() {
   padCard();
   rememberThru();
@@ -4770,41 +5143,30 @@ function drawHole() {
     const strokes = courseStrokeCount(p, holeNo);
     const dot = strokes > 0 ? (strokes <= 3 ? '•'.repeat(strokes) : String(strokes)) : (strokes < 0 ? '−' : '');
     const mark = (holeMarks[i] && holeMarks[i][holeNo]) || {};
-    const chips = [];
-    const payRates = [];
-    let payDollars = 0;
-    const rateBet = { player: {} };
-    rateBet.player[p.id] = configuredJunkRate(p.id);
+    let junkN = 0;
     JUNK_DEFS.forEach(def => {
       if (def.auto || !typeOn(def.id)) return;
-      if (def.kp) { if (mark.KP > 0 && kpPays(i, holeNo)) chips.push('Greenie/KP'); return; }
-      const n = payingJunkCount(i, holeNo, def.id, mark[def.id]);
-      if (!n) return;
-      chips.push(n > 1 ? def.name + ' ×' + n : def.name);
-      const rate = typeStake(def.id, rateBet, p.id);
-      payRates.push(rate);
-      payDollars += n * rate;
+      junkN += def.kp ? (Number(mark.KP) > 0 ? 1 : 0) : (Number(mark[def.id]) || 0);
     });
-    const sameRate = payRates.length && payRates.every(r => r === payRates[0]);
-    const payLine = payDollars ? '<div class="schips-pay">' + (sameRate ? dollarText(payRates[0]) + ' each · ' + dollarText(payDollars) : dollarText(payDollars)) + '</div>' : '';
     const full = String(p.name || '').trim();
-    const who = full ? full + ' (' + p.id + ')' : p.id;
+    const first = full.split(/\s+/)[0] || '';
+    const who = first ? first + ' (' + p.id + ')' : p.id;
     const hcp = hcpLabel(p) || String(p.hcp || '0');
-    return '<div class="srow"><div class="sname"><span class="who">' + esc(who) + '</span> <span class="meta">HCP ' + esc(hcp) + ' · ' + esc(teeFullName(p.tee) || p.tee) + '</span></div>'
+    return '<div class="srow"><button type="button" class="sname" data-who="' + i + '"><span class="who">' + esc(who) + '</span> <span class="meta">HCP ' + esc(hcp) + ' · ' + esc(teeFullName(p.tee) || p.tee) + '</span></button>'
       + rels
       + '<div class="sline"><span class="teedot">' + dot + '</span>'
       + '<button type="button" class="step" data-i="' + i + '" data-d="-1" aria-label="Lower score">−</button>'
       + '<button type="button" data-i="' + i + '" data-set="1" class="score ' + scoreCls + '"' + aria + '>' + shown + '</button>'
       + '<button type="button" class="step" data-i="' + i + '" data-d="1" aria-label="Raise score">+</button>'
       + '<button type="button" class="pick" data-i="' + i + '" data-x="1" aria-label="Pickup">X</button>'
-      + '<button type="button" class="junkbtn" data-junk-open="' + i + '">Junk' + (chips.length ? '<span class="jbadge">' + chips.length + '</span>' : '') + '</button></div>'
-      + (chips.length ? '<div class="schips">' + chips.map(c => '<span>' + esc(c) + '</span>').join('') + '</div>' : '')
-      + payLine
+      + '<button type="button" class="junkbtn" data-junk-open="' + i + '">More' + (junkN ? '<span class="jbadge">' + junkN + '</span>' : '') + '</button></div>'
       + '</div>';
   }).join('');
   paintHoleJump();
   paintUndo();
   paintNextHole();
+  paintScoreStatus();
+  drawPresses();
   document.getElementById('holeJunk').innerHTML = holeBirdieLabel();
   const shape = (i, h) => {
     const score = holeScores[i][h];
@@ -4830,7 +5192,7 @@ function drawHole() {
   };
   const boards = matchBoards();
   paintMatchPick();
-  const shown = cardPick === 'all' ? [] : boards.filter(b => b.name === cardMatchName);
+  const shown = cardMatchName ? boards.filter(b => b.name === cardMatchName) : [];
   const column = shown.map(b => Object.assign({}, b, { flip: cardSideFlip(b) }));
   const lineEl = document.getElementById('cardMatchLine');
   if (lineEl) {
@@ -4854,7 +5216,8 @@ function drawHole() {
         const body = score == null ? '' : shape(i, h);
         const missing = score == null && holeLeftBehind(h);
         const box = sideBox(sideMarks[i], '');
-        const cls = [missing ? 'missing' : '', box.cls].filter(Boolean).join(' ');
+        const low = column[0] && holeLow(column[0], h)[p.id] ? 'low' : '';
+        const cls = [missing ? 'missing' : '', box.cls, low].filter(Boolean).join(' ');
         return '<td data-hole="' + h + '"' + (cls ? ' class="' + cls + '"' : '') + box.style + '><span class="stack">' + dots + body + '</span></td>';
       }).join('');
       const holeShape = '<span class="stack"><span class="dots"></span><span class="shape par">' + cardHoleLabel(h) + '</span></span>';
@@ -5064,8 +5427,11 @@ function drawHole() {
   catch (err) { standingHtml = '<p>' + err.message + '</p>'; }
   ['standing', 'cardStanding'].forEach(id => {
     const node = document.getElementById(id);
-    if (node) node.innerHTML = standingHtml;
+    if (!node) return;
+    node.innerHTML = id === 'cardStanding' ? standingHtml + pressManageHtml() : standingHtml;
   });
+  const pressManage = document.getElementById('cardStanding');
+  if (pressManage) pressManage.onclick = onPressManage;
   try { settle(); } catch (err) { document.getElementById('settle').innerHTML = '<p>' + err.message + '</p>'; }
   paintMissWarning();
   if (junkSheetPlayer >= 0) paintJunkSheet();
@@ -5161,6 +5527,64 @@ document.getElementById('scores').onclick = e => {
   advanceScore();
   drawHole();
 };
+const numberWords = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+function resolveShorthandPlayer(tok) {
+  const t = String(tok || '').toUpperCase();
+  const exact = holePlayers.find(p => String(p.id).toUpperCase() === t);
+  if (exact) return exact.id;
+  if (t.length === 1) {
+    const hits = holePlayers.filter(p => String(p.id).toUpperCase().charAt(0) === t);
+    if (hits.length === 1) return hits[0].id;
+  }
+  return '';
+}
+function parseShorthand(text) {
+  const raw = String(text || '').trim().split(/\s+/).filter(Boolean);
+  const items = [];
+  const errors = [];
+  for (let i = 0; i < raw.length; i += 2) {
+    const who = raw[i];
+    const numTok = raw[i + 1];
+    if (numTok == null) { errors.push(who + ' needs a score'); continue; }
+    const word = numberWords[String(numTok).toLowerCase()];
+    const n = /^\d+$/.test(numTok) ? Number(numTok) : word;
+    const id = resolveShorthandPlayer(who);
+    if (!id) errors.push('Unknown player ' + who);
+    if (!(n >= 1)) errors.push('Bad number ' + numTok);
+    if (id && n >= 1) items.push({ id: id, n: n });
+  }
+  return { items: items, errors: errors };
+}
+function paintShorthand() {
+  const preview = document.getElementById('shorthandPreview');
+  const input = document.getElementById('shorthandInput');
+  if (!preview || !input) return;
+  const parsed = parseShorthand(input.value);
+  if (!input.value.trim()) { preview.textContent = ''; preview.className = ''; return; }
+  preview.className = parsed.errors.length ? 'bad' : '';
+  const ok = parsed.items.map(item => item.id + ' ' + item.n).join(', ');
+  preview.textContent = [ok, parsed.errors.join('. ')].filter(Boolean).join(' · ');
+}
+const shorthandToggle = document.getElementById('shorthandToggle');
+if (shorthandToggle) shorthandToggle.onclick = () => {
+  const box = document.getElementById('shorthandBox');
+  if (box) box.hidden = !box.hidden;
+};
+const shorthandInput = document.getElementById('shorthandInput');
+if (shorthandInput) shorthandInput.oninput = paintShorthand;
+const shorthandApply = document.getElementById('shorthandApply');
+if (shorthandApply) shorthandApply.onclick = () => {
+  const input = document.getElementById('shorthandInput');
+  const parsed = parseShorthand(input ? input.value : '');
+  paintShorthand();
+  if (parsed.errors.length || !parsed.items.length) return;
+  pushScoreHistory();
+  parsed.items.forEach(item => {
+    const i = holePlayers.findIndex(p => p.id === item.id);
+    if (i >= 0) holeScores[i][holeNo] = item.n;
+  });
+  drawHole();
+};
 document.getElementById('holeJunk').onclick = e => {
   const btn = e.target.closest('button');
   if (!btn) return;
@@ -5169,9 +5593,20 @@ document.getElementById('holeJunk').onclick = e => {
   if (k === 'KP' || k === 'Junk') holeMarks[i][holeNo][k] = (Number(holeMarks[i][holeNo][k]) + 1) % 5;
   drawHole();
 };
+const parRestBtn = document.getElementById('parRest');
+if (parRestBtn) parRestBtn.onclick = () => fillParForRest();
+const openPressBtn = document.getElementById('openPress');
+if (openPressBtn) openPressBtn.onclick = () => { pressSheetOpen = true; drawPresses(); };
+const pressSheetEl = document.getElementById('pressSheet');
+if (pressSheetEl) pressSheetEl.onclick = e => {
+  if (e.target.id === 'pressSheetDone' || e.target.closest('[data-press-close]')) { pressSheetOpen = false; pressSheetEl.hidden = true; }
+};
+const statusSheetEl = document.getElementById('statusSheet');
+if (statusSheetEl) statusSheetEl.onclick = e => {
+  if (e.target.id === 'statusSheetDone' || e.target.closest('[data-status-close]')) { statusSheetOpen = false; statusSheetEl.hidden = true; }
+};
 const holeJumpEl = document.getElementById('holeJump');
 if (holeJumpEl) holeJumpEl.onclick = e => {
-  if (e.target.closest('#parRest')) { fillParForRest(); return; }
   const btn = e.target.closest('button[data-jump]');
   if (!btn) return;
   const h = Number(btn.dataset.jump);
@@ -5183,7 +5618,8 @@ const undoScoreBtn = document.getElementById('undoScore');
 if (undoScoreBtn) undoScoreBtn.onclick = () => undoScore();
 const redoScoreBtn = document.getElementById('redoScore');
 if (redoScoreBtn) redoScoreBtn.onclick = () => redoScore();
-document.getElementById('toGate').onclick = () => goHome();
+const toGateBtn = document.getElementById('toGate');
+if (toGateBtn) toGateBtn.onclick = () => goHome();
 const homeBtn = document.getElementById('home');
 if (homeBtn) homeBtn.onclick = () => goHome();
 function stepHole(dir) {
@@ -5206,7 +5642,8 @@ function goNextHole() {
   const i = order.indexOf(holeNo);
   if (i >= 0 && i === order.length - 1) {
     try { drawHole(); } catch (e) {}
-    showScreen('card');
+    // Future review before Settle: check scores match, then hole-by-hole match and press, then junk. Not built.
+    showScreen('settle');
     return;
   }
   stepHole(1);
@@ -5297,7 +5734,10 @@ if (clearAllBtn) clearAllBtn.onclick = () => {
   const note = document.getElementById('saveNote');
   if (note) note.textContent = scored ? 'All scores cleared. The saved round is still in Saved rounds.' : 'All scores cleared.';
 };
-document.getElementById('back').onclick = () => stepHole(-1);
+const backBtn = document.getElementById('back');
+if (backBtn) backBtn.onclick = () => stepHole(-1);
+const setupHomeBtn = document.getElementById('setupHome');
+if (setupHomeBtn) setupHomeBtn.onclick = () => goHome();
 document.addEventListener('keydown', e => {
   if (e.key !== 'Tab' && e.key !== 'Enter') return;
   const el = document.activeElement;
@@ -5576,7 +6016,9 @@ function roundTitle(r) {
   return (r && r.name) ? r.name : autoRoundName(r, false);
 }
 function savedRoundTitle(r) {
-  return (r && r.name) ? r.name : autoRoundName(r, true);
+  if (r && r.name) return r.name;
+  const day = String(r && r.when || '').slice(0, 10);
+  return [day, (r && r.course) || '', roundInitials(r)].filter(Boolean).join(' · ');
 }
 function liveRoundRecord() {
   return { name: roundName, when: (roundDate || '') + 'T12:00:00', course: currentCourse, players: holePlayers };
@@ -5606,14 +6048,12 @@ function drawSaved() {
   paintYearTotals();
   if (!el) return;
   const list = roundArchive();
-  const liveId = roundId || '';
   const items = [];
   list.forEach((r, i) => {
     if (!r) return;
-    if (r.auto && liveId && r.id === liveId && !copyRoundStop(r.roundStop)) return;
     items.push({ r: r, i: i });
   });
-  items.sort((a, b) => String(b.r.when || '').localeCompare(String(a.r.when || '')) || (a.i - b.i));
+  items.sort((a, b) => String(a.r.when || '').localeCompare(String(b.r.when || '')) || (a.i - b.i));
   if (search) search.hidden = items.length <= 8;
   const q = items.length > 8 ? roundQuery.trim().toLowerCase() : '';
   const shown = items.filter(({ r }) => {
@@ -5678,7 +6118,7 @@ document.getElementById('savedList').onclick = e => {
       const value = String(input.value || '').trim();
       input.remove();
       title.hidden = false;
-      const auto = autoRoundName(r, true);
+      const auto = savedRoundTitle(Object.assign({}, r, { name: '' }));
       r.name = value && value !== auto ? value : '';
       saveRoundArchive(list);
       if (roundId && r.id === roundId) roundName = r.name || '';
@@ -5692,17 +6132,7 @@ document.getElementById('savedList').onclick = e => {
   if (exp) {
     const r = list[Number(exp.dataset.export)];
     if (!r) return;
-    const abbr = (r.course && courses[r.course]) ? courses[r.course].abbr : 'golf';
-    const name = abbr + '-' + (r.when || '').slice(0, 10) + '.json';
-    const blob = new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' });
-    if (navigator.share && navigator.canShare && navigator.canShare({ files: [new File([blob], name)] })) {
-      navigator.share({ files: [new File([blob], name)], title: name }).catch(() => {});
-    } else {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = name;
-      a.click();
-    }
+    exportRoundFile(roundId && r.id === roundId ? snapshot(true) : r);
     return;
   }
   if (open) {
@@ -5801,10 +6231,12 @@ function beginRoundRename() {
   input.onblur = finish;
   input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } };
 }
-document.getElementById('roundName').onclick = beginRoundRename;
+const roundNameBtn = document.getElementById('roundName');
+if (roundNameBtn) roundNameBtn.onclick = beginRoundRename;
 const roundRenameBtn = document.getElementById('roundRename');
 if (roundRenameBtn) roundRenameBtn.onclick = beginRoundRename;
-document.getElementById('deleteRound').onclick = () => {
+const deleteRoundBtn = document.getElementById('deleteRound');
+if (deleteRoundBtn) deleteRoundBtn.onclick = () => {
   const label = (document.getElementById('roundName') && document.getElementById('roundName').textContent) || 'this round';
   if (!window.confirm('Delete ' + label + ' from Saved rounds?')) return;
   const list = roundArchive();
@@ -5827,8 +6259,6 @@ document.getElementById('deleteRound').onclick = () => {
   drawSaved();
   showScreen('gate');
 };
-document.getElementById('exportThis').onclick = () => exportRoundFile(snapshot(false));
-document.getElementById('exportRound').onclick = () => exportRoundFile(snapshot(false));
 document.getElementById('importRound').onchange = e => {
   const file = e.target.files[0];
   if (!file) return;
@@ -6313,7 +6743,7 @@ function paintQuit() {
   const phrase = roundStop ? stopPhrase(roundStop) : '';
   if (scoreNote) { scoreNote.textContent = phrase; scoreNote.hidden = !phrase; }
   if (cardNote) { cardNote.textContent = phrase; cardNote.hidden = !phrase; }
-  if (quitBtn) quitBtn.hidden = !!roundStop;
+  if (quitBtn) quitBtn.hidden = !!roundStop || !holePlayers.length;
   if (resumeBtn) resumeBtn.hidden = !roundStop;
   if (!panel) return;
   if (!quitChoice || roundStop) { panel.hidden = true; panel.innerHTML = ''; return; }
@@ -6348,9 +6778,15 @@ function holeComplete(h) {
   const hole = h == null ? holeNo : h;
   return holePlayers.length > 0 && holePlayers.every((p, i) => holeScores[i] && holeScores[i][hole] != null);
 }
+function isLastHole() {
+  const order = playOrder();
+  return order.length > 0 && order[order.length - 1] === holeNo;
+}
 function paintNextHole() {
   const post = document.getElementById('post');
-  if (post) post.classList.toggle('ready', holeComplete());
+  if (!post) return;
+  post.textContent = isLastHole() ? 'Finish' : 'Next hole';
+  post.classList.toggle('ready', holeComplete());
 }
 function advanceScore() {
   const n = holePlayers.length;
@@ -6362,11 +6798,13 @@ function paintHoleJump() {
   const el = document.getElementById('holeJump');
   if (!el) return;
   const order = playOrder();
-  el.innerHTML = '<button type="button" id="parRest" class="par-rest">All Pars</button>' + order.map(h => {
+  el.innerHTML = order.map(h => {
     const on = h === holeNo ? ' on' : '';
     const done = holePlayers.length && holePlayers.every((p, i) => holeScores[i] && holeScores[i][h] != null);
     return '<button type="button" class="hjump' + on + (done ? ' done' : '') + '" data-jump="' + h + '">' + cardHoleLabel(h) + '</button>';
   }).join('');
+  const onBtn = el.querySelector('button.on');
+  if (onBtn) el.scrollLeft = Math.max(0, onBtn.offsetLeft - (el.clientWidth - onBtn.offsetWidth) / 2);
 }
 function parseCash(text) {
   const s = String(text || '').replace(/\u2212/g, '-').replace(/[$,\s]/g, '');
@@ -6537,15 +6975,7 @@ function runningBalances() {
 }
 function paintRunning() {
   const el = document.getElementById('runningMoney');
-  if (!el) return;
-  const totals = runningBalances();
-  const names = Object.keys(totals).sort((a, b) => a.localeCompare(b));
-  if (!names.length) { el.innerHTML = ''; return; }
-  el.innerHTML = '<p class="psec">Running ' + esc(String(appNow().getFullYear())) + '</p>' + names.map(name => {
-    const v = totals[name];
-    const cls = v > 0 ? 'up' : v < 0 ? 'dn' : '';
-    return '<p class="runline"><span>' + esc(name) + '</span><span class="' + cls + '">' + cashText(v) + '</span></p>';
-  }).join('');
+  if (el) el.innerHTML = '';
 }
 function paintYearTotals() {
   const el = document.getElementById('yearTotals');
@@ -6662,6 +7092,8 @@ function showScreen(name) {
   const id = map[name] || 'screen-gate';
   document.querySelectorAll('.screen').forEach(el => el.classList.toggle('on', el.id === id));
   document.body.classList.toggle('gate', name === 'gate');
+  document.body.classList.toggle('on-score', name === 'score');
+  placeFontButtons();
   const tabs = document.getElementById('tabbar');
   if (tabs) tabs.classList.toggle('hidden', name === 'gate');
   const home = document.getElementById('home');
@@ -6710,6 +7142,14 @@ function refreshGate() {
     roundText.textContent = 'No round in progress.';
     btn.disabled = true;
   }
+}
+function placeFontButtons() {
+  const ctl = document.querySelector('.fontctl');
+  const top = document.getElementById('scoreTop');
+  const header = document.querySelector('.topbar');
+  if (!ctl || !header) return;
+  if (document.body.classList.contains('on-score') && top) top.appendChild(ctl);
+  else header.appendChild(ctl);
 }
 function goHome() {
   try { syncPlayers(); syncBets(); persistSetup(); } catch (e) {}
@@ -6773,15 +7213,18 @@ if (matchPickEl) matchPickEl.onclick = e => {
     if (cardPick === 'all') cardMatchName = '';
     else if (cardPick === 'box') {
       const teams = activeTeamNames();
+      cardPick = 'match';
       if (teams.length) cardMatchName = teams[0];
     } else {
       const group = playerMatches(cardPick);
+      cardPick = 'match';
       if (group.length) cardMatchName = group[0];
     }
     try { drawHole(); } catch (err) {}
     return;
   }
   if (!btn.dataset.match || btn.dataset.match === cardMatchName) return;
+  cardPick = 'match';
   cardMatchName = btn.dataset.match;
   try { drawHole(); } catch (err) {}
 };

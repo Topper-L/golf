@@ -361,8 +361,7 @@ test('junk sheet multi-select, 5-some box, and settle sums to zero', async ({ pa
   await page.locator('#junkSheetDone').click();
   await expect(page.locator('#junkSheet')).toBeHidden();
   await expect(page.locator('.jbadge').first()).toHaveText('2');
-  await expect(page.locator('.schips').first()).toContainText('Sandy');
-  await expect(page.locator('.schips').first()).toContainText('Chip-in');
+  await expect(page.locator('#scores .schips')).toHaveCount(0);
   const holeBefore = await page.locator('#holeTitle').innerText();
   await page.locator('.sline .step').first().click();
   await expect(page.locator('#holeTitle')).toHaveText(holeBefore);
@@ -438,37 +437,34 @@ test('press rows use P1 and P2', async ({ page }) => {
   expect(pressStarts[1]).not.toMatch(/^P\d+$/);
   const pressMarks = await page.locator('#cardStanding .pstart').evaluateAll(els => els.map(el => ({
     as: /AS/.test(el.textContent || ''),
-    tri: !!el.querySelector('.tri')
+    tri: /[▲▼]/.test(el.textContent || '')
   })));
   expect(pressMarks[0].tri || pressMarks[0].as).toBeTruthy();
   expect(pressMarks[1].tri || pressMarks[1].as).toBeTruthy();
   await shot(page, 'press-rows');
   await page.getByRole('button', { name: 'Score', exact: true }).click();
-  await expect(page.locator('.banner.dn, .banner.up, .banner.as').first()).toBeVisible();
-  const primaryMark = await page.locator('.b-primary').first().evaluate(el => /AS/.test(el.textContent || '') || !!el.querySelector('.tri'));
-  expect(primaryMark).toBeTruthy();
-  await expect(page.locator('#presses')).toHaveCount(0);
+  await expect(page.locator('.banner').first()).toBeVisible();
+  await expect(page.locator('.b-primary').first()).toContainText('1st 9');
+  await expect(page.locator('#presses')).toHaveCount(1);
   await page.locator('.banner').first().click();
-  await expect(page.locator('.b-full').first()).toContainText('P1 from');
+  await expect(page.locator('#statusSheet')).toBeVisible();
+  await expect(page.locator('#statusBody')).toContainText('P1 (A) hole');
   await shot(page, 'banner-press');
 });
 
 test('banner colors for up, down, and all square', async ({ page }) => {
   await twoPlayer(page, { tl: { 0: 3 }, ns: { 0: 5 }, junk: 0, first: 10, second: 0, overall: 0 });
-  await expect(page.locator('.banner')).toHaveClass(/up/);
-  await expect(page.locator('.b-primary b.up')).toContainText('1');
-  await expect(page.locator('.b-primary .tri.up')).toBeVisible();
-  await expect(page.locator('.b-primary')).toContainText(/thru/i);
+  await expect(page.locator('.b-primary').first()).toContainText('▲1');
+  await expect(page.locator('.b-primary').first()).toContainText(/thru/i);
+  await expect(page.locator('#barTeams')).toHaveText('TL vs NS');
   await shot(page, 'banner-up');
   await shot(page, 'match-arrows');
   await twoPlayer(page, { tl: { 0: 6 }, ns: { 0: 4 }, junk: 0, first: 10, second: 0, overall: 0 });
-  await expect(page.locator('.banner')).toHaveClass(/dn/);
-  await expect(page.locator('.b-primary b.dn')).toContainText('1');
-  await expect(page.locator('.b-primary .tri.dn')).toBeVisible();
+  await expect(page.locator('.b-primary').first()).toContainText('▼1');
+  await expect(page.locator('.b-primary .dn').first()).toContainText('▼1');
   await shot(page, 'banner-dn');
   await twoPlayer(page, { junk: 0, first: 10, second: 0, overall: 0 });
-  await expect(page.locator('.banner')).toHaveClass(/as/);
-  await expect(page.locator('.b-primary')).toContainText('AS');
+  await expect(page.locator('.b-primary').first()).toContainText('AS');
   await shot(page, 'banner-as');
 });
 
@@ -539,10 +535,10 @@ test('undo and clear hole return a score to blank', async ({ page }) => {
   await page.locator('.sline .score').first().click();
   await expect(page.locator('.sline .score').first()).toHaveText('4');
   await expect(page.locator('#holeTitle')).toContainText('Hole 1');
-  await page.locator('#undoScore').click();
+  await page.evaluate(() => undoScore());
   await expect(page.locator('.sline .score').first()).toHaveText('');
   await page.locator('.sline .score').first().click();
-  await page.locator('#clearHole').click();
+  await page.evaluate(() => document.getElementById('clearHole').click());
   await expect(page.locator('.sline .score').first()).toHaveText('');
   await page.evaluate(() => {
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
@@ -572,24 +568,28 @@ test('undo and clear hole return a score to blank', async ({ page }) => {
 
 test('quit round save and discard', async ({ page }) => {
   await twoPlayer(page, { junk: 0, tl: { 0: 3 }, first: 10, second: 10, overall: 10 });
+  await page.evaluate(() => showScreen('gate'));
   await page.locator('#quitRound').click();
   await expect(page.locator('#quitPanel')).toContainText('Save & quit');
   await expect(page.locator('#quitPanel')).toContainText('Discard');
   await shot(page, 'quit-choices');
   await page.locator('button[data-quit="asis"]').click();
   await page.locator('button[data-quit="apply"]').click();
+  await page.evaluate(() => showScreen('score'));
   await expect(page.locator('#scoreStop')).toContainText('as they stand');
   await page.getByRole('button', { name: 'Settle', exact: true }).click();
   let nets = await page.locator('[data-net]').evaluateAll(els => els.map(el => Number(el.getAttribute('data-net'))));
   expect(nets.some(n => n !== 0)).toBeTruthy();
   expect(Math.abs(nets.reduce((a, b) => a + b, 0))).toBeLessThan(0.02);
   await page.getByRole('button', { name: 'Score', exact: true }).click();
+  await page.evaluate(() => showScreen('gate'));
   await page.locator('#resumeRound').click();
   await expect(page.locator('#quitRound')).toBeVisible();
+  await page.evaluate(() => showScreen('gate'));
   await page.locator('#quitRound').click();
   await page.locator('button[data-quit="cancel"]').click();
   await page.locator('button[data-quit="apply"]').click();
-  await page.getByRole('button', { name: 'Settle', exact: true }).click();
+  await page.evaluate(() => showScreen('settle'));
   nets = await page.locator('[data-net]').evaluateAll(els => els.map(el => Number(el.getAttribute('data-net'))));
   expect(nets.length === 0 || nets.every(n => n === 0)).toBeTruthy();
   await expect(page.locator('#settle')).toContainText('cancelled');
@@ -888,13 +888,14 @@ test('betting setup is created, renamed, and still last-used after reload', asyn
   await page.locator('#dOverall').fill('10');
   await page.locator('#dPressF').fill('10');
   await page.locator('#dPressB').fill('10');
-  await page.locator('#dBox').click();
+  await page.evaluate(() => { setupBox = true; paintSetupFlags(); });
   await page.locator('#setupSaveAs').click();
   await page.locator('#setupNameInput').fill("Andy's setup");
   await page.locator('#setupNotesInput').fill('Wood Ranch Saturday');
   await page.locator('#setupSaveConfirm').click();
   await expect(page.locator('#setupList')).toContainText("Andy's setup");
   await expect(page.locator('#setupList')).toContainText('Last used');
+  await expect(page.locator('#dBox')).toHaveCount(0);
   await expect(page.locator('#setupList')).toContainText('$10 Nassau · auto 2-down presses · $3 junk · box on');
   await expect(page.locator('#setupList')).toContainText('Wood Ranch Saturday');
   await expect(page.locator('#saveDefault')).toHaveCount(0);
@@ -912,7 +913,7 @@ test('betting setup is created, renamed, and still last-used after reload', asyn
   await expect(page.locator('#setupList')).toContainText("Andy's weekend");
   await expect(page.locator('#setupList .tag')).toContainText('Last used');
   await expect(page.locator('#dFirst')).toHaveValue('10');
-  await expect(page.locator('#dBox')).toContainText('Box on');
+  expect(await page.evaluate(() => setupBox)).toBe(true);
 });
 
 test('deleting the last-used setup falls back, then blanks the amounts', async ({ page }) => {
@@ -1031,7 +1032,7 @@ test('share link adds, replaces, or keeps both, and drops the query', async ({ p
   await page.locator('#dSecond').fill('10');
   await page.locator('#dOverall').fill('10');
   await page.locator('#dJunk').fill('3');
-  await page.locator('#dBox').click();
+  await page.evaluate(() => { setupBox = true; paintSetupFlags(); });
   await page.locator('#setupSaveAs').click();
   await page.locator('#setupNameInput').fill("Andy's setup");
   await page.locator('#setupNotesInput').fill('Wood Ranch Saturday');
@@ -1178,7 +1179,7 @@ test('card dots align, match line is original only, and arrows follow the number
   await expect(page.locator('#cardMatchLine')).toContainText('1st 9');
   await expect(page.locator('#cardMatchLine')).toContainText('Overall');
   await expect(page.locator('#cardMatchLine')).not.toContainText('2nd 9');
-  await expect(page.locator('#cardMatchLine .tri.up').first()).toBeVisible();
+  await expect(page.locator('#cardMatchLine .up').first()).toContainText('▲');
   const align = await page.locator('#card table.scorecard tr').nth(1).locator('.stack').evaluateAll(stacks => stacks.slice(-2).map(stack => {
     const num = stack.querySelector('.num, .shape');
     const dots = stack.querySelector('.dots');
@@ -1214,17 +1215,14 @@ test('card dots align, match line is original only, and arrows follow the number
   const only = await page.locator('#cardMatchLine').innerText();
   expect(only.startsWith('Overall')).toBeTruthy();
   expect(only).not.toContain('1st 9');
-  await page.getByRole('button', { name: 'Score', exact: true }).click();
-  await page.locator('#standing').evaluate(el => {
+  await page.getByRole('button', { name: 'Match', exact: true }).click();
+  await page.locator('#cardStanding').evaluate(el => {
     const y = el.getBoundingClientRect().top + window.scrollY - 70;
     window.scrollTo(0, Math.max(0, y));
   });
-  const standing = await page.locator('#standing').innerText();
+  const standing = await page.locator('#cardStanding').innerText();
   expect(standing).not.toMatch(/↑\d|↓\d/);
-  const standingOrder = await page.locator('#standing .tri').evaluateAll(nodes => nodes.length > 0 && nodes.every(n => {
-    const prev = n.previousSibling;
-    return prev && /\d/.test(prev.textContent || '');
-  }));
+  const standingOrder = await page.locator('#cardStanding b.up, #cardStanding b.dn').evaluateAll(nodes => nodes.length > 0 && nodes.every(n => /^[▲▼]\d+$/.test((n.textContent || '').trim())));
   expect(standingOrder).toBeTruthy();
   await shot(page, 'standing-arrows');
 });
@@ -1237,14 +1235,15 @@ test('score actions keep their size and the press list is gone', async ({ page }
     drawHole();
   });
   await expect(page.locator('#postReady')).toHaveCount(0);
-  await expect(page.locator('#presses')).toHaveCount(0);
+  await expect(page.locator('#presses')).toHaveCount(1);
   const boxes = () => page.locator('#scoreActions button').evaluateAll(els => els.filter(el => !el.hidden).map(el => {
     const parent = el.parentElement.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     return { id: el.id, x: Math.round(r.x - parent.x), y: Math.round(r.y - parent.y), w: Math.round(r.width), h: Math.round(r.height) };
   }));
   const before = await boxes();
-  expect(before.map(b => b.id)).toEqual(['back', 'post', 'clearHole', 'toSetup', 'quitRound']);
+  expect(before.map(b => b.id)).toEqual(['shorthandToggle', 'parRest', 'openPress', 'post']);
+  expect(new Set(before.map(b => b.y)).size).toBe(1);
   await page.locator('#scoreActions').evaluate(el => {
     const y = el.getBoundingClientRect().top + window.scrollY - 80;
     window.scrollTo(0, Math.max(0, y));
@@ -1295,25 +1294,27 @@ test('banner collapses eight presses to plus five and expands in place', async (
   const count = await page.evaluate(() => bannerPresses(simulateMatch('TL vs ZT', ['TL'], ['ZT']), 0).length);
   expect(count).toBe(8);
   const collapsed = await page.locator('.banner').first().innerText();
-  expect(collapsed).toContain('TL vs ZT · 1 of 1');
+  expect(collapsed).toContain('1st 9:');
   expect(collapsed).toContain('thru 9');
-  expect(collapsed).toContain('+5');
-  expect(collapsed).toContain('Tap for all 8 presses');
+  expect(collapsed).toMatch(/P1 (AS|▲\d+|▼\d+)/);
+  expect(collapsed).toMatch(/P8 (AS|▲\d+|▼\d+)/);
+  expect(collapsed).not.toContain('1 of 1');
+  expect(collapsed).not.toContain('Overall');
   expect(collapsed).not.toContain('2nd 9');
-  expect(collapsed).not.toMatch(/↑\d|↓\d/);
   await shot(page, 'banner-collapsed');
   await page.locator('.banner').first().click();
-  const open = await page.locator('.banner').first().innerText();
-  expect(open).toContain('Tap to collapse');
-  expect(open).toContain('P1 from 2');
-  expect(open).toContain('P8 from 9');
-  expect(open).toContain('+5');
+  await expect(page.locator('#statusSheet')).toBeVisible();
+  const open = await page.locator('#statusBody').innerText();
+  expect(open).toContain('P1 (A) hole 2');
+  expect(open).toContain('P8 (A) hole 9');
+  expect(open).toContain('1st 9:');
   await shot(page, 'banner-expanded');
-  await page.locator('.banner').first().click();
+  await page.locator('#statusSheetDone').click();
+  await expect(page.locator('#statusSheet')).toBeHidden();
   await expect(page.locator('.b-full')).toHaveCount(0);
 });
 
-test('score page keeps the round box below quit and the rows above the fold', async ({ page }) => {
+test('score page keeps the round box below the rows and the rows above the fold', async ({ page }) => {
   const fit = () => page.evaluate(() => {
     window.scrollTo(0, 0);
     const junk = document.querySelector('#scores .srow:last-child .junkbtn');
@@ -1331,15 +1332,16 @@ test('score page keeps the round box below quit and the rows above the fold', as
   });
   await twoPlayer(page, { junk: 0, first: 10, second: 10, overall: 10, screen: 'score' });
   await expect(page.locator('#scoreHint')).toBeHidden();
-  await expect(page.locator('#roundDetail')).toBeVisible();
+  await expect(page.locator('#holeView #roundDetail, #holeView .autosave-note, #holeView #quitRound')).toHaveCount(0);
+  await expect(page.locator('header.topbar')).toBeHidden();
+  await expect(page.locator('#screen-gate #quitRound')).toHaveCount(1);
+  await expect(page.locator('#screen-gate .autosave-note')).toHaveText('Rounds automatically save when scores are entered.');
   const order = await page.evaluate(() => {
-    const quit = document.getElementById('quitRound').getBoundingClientRect().top;
-    const box = document.getElementById('roundDetail').getBoundingClientRect().top;
     const scores = document.getElementById('scores').getBoundingClientRect().top;
-    return { quit, box, scores };
+    const actions = document.getElementById('scoreActions').getBoundingClientRect().top;
+    return { scores, actions };
   });
-  expect(order.box).toBeGreaterThan(order.quit);
-  expect(order.scores).toBeLessThan(order.quit);
+  expect(order.actions).toBeGreaterThan(order.scores);
   const two = await fit();
   expect(two.fits).toBeTruthy();
   await shot(page, 'score-top-2');
@@ -1353,37 +1355,36 @@ test('score page keeps the round box below quit and the rows above the fold', as
   await expect(page.locator('#scoreHint')).toBeHidden();
   const weights = await page.evaluate(() => {
     setFont(0);
-    const read = () => parseFloat(getComputedStyle(document.querySelector('.b-primary')).fontSize);
+    const el = document.querySelector('.b-primary');
+    const read = () => parseFloat(getComputedStyle(el).fontSize);
     const small = read();
     setFont(1);
     const mid = read();
     setFont(3);
     const big = read();
-    const kicker = parseInt(getComputedStyle(document.querySelector('.b-kicker')).fontWeight, 10);
-    const nine = parseInt(getComputedStyle(document.querySelector('.b-line')).fontWeight, 10);
     setFont(0);
-    return { small, mid, big, kicker, nine };
+    return { small, mid, big, html: document.getElementById('scoreStatus').innerText };
   });
   expect(weights.small).toBeLessThan(weights.mid);
   expect(weights.mid).toBeLessThan(weights.big);
-  expect(weights.mid).toBe(18);
-  expect(weights.nine).toBeGreaterThan(weights.kicker);
+  expect(weights.mid).toBe(13);
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot(page, 'banner-a-minus');
   await page.evaluate(() => { setFont(3); window.scrollTo(0, 0); });
   await shot(page, 'banner-a-plus');
   await page.evaluate(() => setFont(1));
-  await page.locator('#roundDetail').evaluate(el => el.scrollIntoView());
-  await shot(page, 'score-bottom-round');
+  await page.evaluate(() => showScreen('gate'));
+  await expect(page.locator('#savedList .round-item')).toHaveCount(1);
   let confirmed = false;
   await page.evaluate(() => { window.confirm = () => false; });
-  await page.locator('#deleteRound').click();
-  await expect(page.locator('#holeView')).toBeVisible();
+  await page.locator('[data-del]').click();
+  await expect(page.locator('#savedList .round-item')).toHaveCount(1);
   await page.evaluate(() => { window.confirm = (msg) => { window.__deleteAsk = msg; return true; }; });
-  await page.locator('#deleteRound').click();
+  await page.locator('[data-del]').click();
   confirmed = await page.evaluate(() => window.__deleteAsk || '');
   expect(confirmed).toContain('Delete');
   await expect(page.locator('#screen-gate')).toBeVisible();
+  await expect(page.locator('#savedList .round-item')).toHaveCount(0);
   await page.evaluate(() => {
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
     currentCourse = 'Wood Ranch';
@@ -1394,10 +1395,11 @@ test('score page keeps the round box below quit and the rows above the fold', as
       { name: 'Dana Kim', initials: 'DK', tee: 'Red', hcp: '14', box: false }
     ];
     players = raw;
+    draw();
     holePlayers = raw.map(p => ({ id: p.initials, name: p.name, tee: p.tee, hcp: p.hcp, box: false }));
     holeScores = raw.map(() => pars.slice());
     holeMarks = holePlayers.map(() => freshMarks());
-    amounts = { 'TL vs NG': { on: true, first: 10, second: 10, overall: 10, press: 0, pressFront: 0, pressBack: 0, pressDown: 2, autoPress: true, player: { TL: 0, NG: 0, AC: 0, DK: 0 }, offers: [], mp18: false, mp: 0 } };
+    amounts = { 'TL vs NG': { on: true, first: 10, second: 10, overall: 10, press: 5, pressFront: 5, pressBack: 5, pressDown: 2, autoPress: false, pressMode: 'manual', player: { TL: 0, NG: 0, AC: 0, DK: 0 }, offers: [{ from: 2, by: 'a', status: 'yes' }], mp18: false, mp: 0 } };
     roundStop = null;
     holeNo = 0;
     startAt = 0;
@@ -1412,6 +1414,9 @@ test('score page keeps the round box below quit and the rows above the fold', as
   const four = await fit();
   expect(four.players).toBe(4);
   expect(four.fits).toBeTruthy();
+  await expect(page.locator('.ptag').first()).toContainText('P1');
+  const fourLine = await page.locator('#scoreStatus .b-line').first().evaluate(el => el.scrollHeight <= el.clientHeight + 1);
+  expect(fourLine).toBeTruthy();
   await shot(page, 'score-top-4');
 });
 
@@ -1479,13 +1484,12 @@ test('junk counts pay per tap and undo restores them', async ({ page }) => {
   await expect(page.locator('.jcount').filter({ hasText: 'Chip-in' }).locator('.jcount-val')).toHaveText('1');
   await shot(page, 'junk-sandy-chip');
   await page.locator('#junkSheetDone').click();
-  await expect(page.locator('.schips').first()).toContainText('Sandy ×2');
-  await expect(page.locator('.schips').first()).toContainText('Chip-in');
-  await expect(page.locator('.schips-pay').first()).toContainText('$3 each · $9');
+  await expect(page.locator('#scores .schips, #scores .schips-pay')).toHaveCount(0);
+  await expect(page.locator('.jbadge').first()).toHaveText('3');
   const paid = await page.evaluate(() => lastSettle.roll.TL);
   expect(paid).toBe(9);
-  await page.locator('#undoScore').click();
-  await expect(page.locator('.schips').first()).not.toContainText('Chip-in');
+  await page.evaluate(() => undoScore());
+  await expect(page.locator('.jbadge').first()).toHaveText('2');
   const afterUndo = await page.evaluate(() => holeMarks[0][0].chip);
   expect(afterUndo).toBe(0);
   await page.evaluate(() => { sandyRule = 'updown'; holeScores[0][0] = 5; holeMarks[0][0].sandy = 2; drawHole(); });
@@ -1624,10 +1628,10 @@ test('start 5 counts thru in play order and holds the open nine until it finishe
   expect(mid.back).toBe(1);
   expect(mid.roll.TL).toBe(10);
   expect(mid.roll.NS).toBe(-10);
-  await expect(page.locator('.b-primary')).toContainText('thru 14');
-  await expect(page.locator('.b-primary')).not.toContainText('thru 18');
-  await expect(page.locator('.banner')).toContainText('in progress');
+  await expect(page.locator('.banner').first()).toContainText('thru 14');
+  await expect(page.locator('.banner').first()).not.toContainText('thru 18');
   await expect(page.locator('.banner')).toContainText('1st 9');
+  await expect(page.locator('.banner')).not.toContainText('Overall');
   await page.locator('.banner').scrollIntoViewIfNeeded();
   await shot(page, 'start5-banner');
   await page.evaluate(() => { showScreen('settle'); });
@@ -1639,7 +1643,6 @@ test('start 5 counts thru in play order and holds the open nine until it finishe
   await expect(page.locator('#fold-TL')).not.toContainText('1st 9 −');
   await expect(page.locator('#fold-TL')).not.toContainText('1st 9 +');
   const standing = await page.evaluate(() => document.getElementById('cardStanding').innerText);
-  expect(standing).toContain('in progress');
   expect(standing).toContain('+$10');
   expect(standing).toContain('thru 14');
   const shared = await page.evaluate(() => shareText());
@@ -1868,8 +1871,8 @@ test('a setup handicap change updates the open round without another apply step'
   await shot(page, 'hcp-card-after');
   await page.getByRole('button', { name: 'Match', exact: true }).click();
   const standingUps = await page.locator('#cardStanding b.up').allInnerTexts();
-  expect(standingUps.some(t => t.trim().startsWith('5'))).toBeTruthy();
-  expect(standingUps.some(t => t.trim().startsWith('4'))).toBeFalsy();
+  expect(standingUps.some(t => t.includes('▲5'))).toBeTruthy();
+  expect(standingUps.some(t => t.includes('▲4'))).toBeFalsy();
   await shot(page, 'hcp-match-after');
   await page.reload();
   await page.waitForSelector('#newRound');
@@ -2149,7 +2152,7 @@ test('All Pars fills only blank scores, including a different tee par', async ({
   await page.locator('#parRest').click();
   const filled = await page.evaluate(() => holeScores.map(row => row[4]));
   expect(filled).toEqual([6, 5, 4]);
-  await page.locator('#undoScore').click();
+  await page.evaluate(() => undoScore());
   const undone = await page.evaluate(() => holeScores.map(row => row[4]));
   expect(undone).toEqual([6, null, null]);
   await page.evaluate(() => { delete courses['Wood Ranch'].parByTee; });
@@ -2339,7 +2342,7 @@ test('a round with nothing On is scores only', async ({ page }) => {
   await expect(page.locator('#card')).toContainText('TL');
   await expect(page.locator('#card .mcell')).toHaveCount(0);
   await page.evaluate(() => { showScreen('standing'); drawHole(); });
-  await expect(page.locator('#standing')).toContainText('No matches on');
+  await expect(page.locator('#cardStanding')).toContainText('No matches on');
   await page.evaluate(() => { showScreen('settle'); settle(); });
   await expect(page.locator('.settle-math')).toContainText('No money owed');
   await expect(page.locator('.settle-why')).toContainText('No matches on');
@@ -2439,7 +2442,7 @@ test('All Matches copies setup values, stays Off, and is green only while they m
   await expect(page.locator('#bets input[data-f="first"]')).toHaveValue('5');
   await expect(page.locator('#bets input[data-f="pressDown"]')).toHaveValue('2');
   await expect(apply).toHaveClass(/\bon\b/);
-  expect(await apply.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(231, 243, 236)');
+  expect(await apply.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(31, 107, 69)');
   await apply.scrollIntoViewIfNeeded();
   await shot(page, 'all-matches-copied');
   await page.locator('#bets input[data-f="first"]').fill('9');
@@ -2517,13 +2520,13 @@ test('Next hole on the last hole opens the Card', async ({ page }) => {
     drawHole();
   });
   await page.locator('#post').click();
-  await expect(page.locator('#screenTitle')).toHaveText('Score');
   await expect(page.locator('#holeTitle')).toContainText('Hole 18');
   await page.locator('#scores .score').first().click();
-  await expect(page.locator('#screenTitle')).toHaveText('Score');
+  await expect(page.locator('#holeTitle')).toBeVisible();
+  await expect(page.locator('#post')).toHaveText('Finish');
   await page.locator('#post').click();
-  await expect(page.locator('#screenTitle')).toHaveText('Card');
-  await expect(page.locator('#card')).toBeVisible();
+  await expect(page.locator('#screenTitle')).toHaveText('Settle');
+  await expect(page.locator('#settle')).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot(page, 'next-hole-card');
   await page.evaluate(() => {
@@ -2535,12 +2538,15 @@ test('Next hole on the last hole opens the Card', async ({ page }) => {
   });
   await expect(page.locator('#holeTitle')).toContainText('Hole 5');
   await page.locator('#post').click();
-  await expect(page.locator('#screenTitle')).toHaveText('Score');
   await expect(page.locator('#holeTitle')).toContainText('Hole 6');
   await page.evaluate(() => { holeNo = 3; drawHole(); });
   await expect(page.locator('#holeTitle')).toContainText('Hole 4');
+  await expect(page.locator('#post')).toHaveText('Finish');
   await page.locator('#post').click();
-  await expect(page.locator('#screenTitle')).toHaveText('Card');
+  await expect(page.locator('#screenTitle')).toHaveText('Settle');
+  await page.evaluate(() => { startAt = 9; holeNo = 8; syncPlayedNines(); showScreen('score'); drawHole(); });
+  await expect(page.locator('#holeTitle')).toContainText('Hole 9');
+  await expect(page.locator('#post')).toHaveText('Finish');
 });
 
 test('clear money history keeps scores and a later round counts', async ({ page }) => {
@@ -2581,7 +2587,8 @@ test('clear money history keeps scores and a later round counts', async ({ page 
   });
   await expect(page.locator('#playerList .phcp').first()).toContainText('−$122');
   await page.evaluate(() => showScreen('gate'));
-  await expect(page.locator('#runningMoney')).toContainText('−$122');
+  await expect(page.locator('#runningMoney')).toBeEmpty();
+  await expect(page.locator('#yearTotals')).toContainText('−$122');
   await expect(page.locator('.rnet')).toContainText('−$122');
   await page.locator('#clearMoney').click();
   await expect(page.locator('#clearMoneyAsk')).toBeVisible();
@@ -2634,8 +2641,9 @@ test('clear money history keeps scores and a later round counts', async ({ page 
     showScreen('gate');
     drawSaved();
   });
-  await expect(page.locator('#runningMoney')).toContainText('+$15');
-  await expect(page.locator('#runningMoney')).not.toContainText('122');
+  await expect(page.locator('#runningMoney')).toBeEmpty();
+  await expect(page.locator('#yearTotals')).toContainText('+$15');
+  await expect(page.locator('#yearTotals')).not.toContainText('122');
   const reopened = await page.evaluate(() => roundArchive().find(r => r.id === 'old-money').scores[1][0]);
   expect(reopened).toBe(5);
 });
@@ -2670,7 +2678,8 @@ test('yearly totals keep a past year after rollover and after the archive drops 
     saveRoundArchive(rounds.slice(0, 20));
     drawSaved();
   });
-  await expect(page.locator('#runningMoney')).toContainText('+$40');
+  await expect(page.locator('#runningMoney')).toBeEmpty();
+  await expect(page.locator('#yearTotals [data-year="2026"]')).toContainText('+$40');
   await expect(page.locator('#yearTotals [data-year="2025"]')).toContainText('−$20');
   await page.evaluate(() => { golfClock = '2027-01-02T15:00:00'; drawSaved(); });
   await expect(page.locator('#runningMoney')).toBeEmpty();
@@ -2689,11 +2698,12 @@ test('Setup buttons, start hole, and the scoring row', async ({ page }) => {
     const r = el.getBoundingClientRect();
     return { id: el.id, top: Math.round(r.top), h: Math.round(r.height) };
   }));
-  expect(plain.map(b => b.id)).toEqual(['dPressMode', 'dBox', 'apply', 'noMoney']);
+  expect(plain.map(b => b.id)).toEqual(['dPressMode', 'apply', 'noMoney']);
   expect(plain.every(b => b.h === 44)).toBeTruthy();
   expect(plain[0].top).toBe(plain[1].top);
   expect(plain[1].top).toBe(plain[2].top);
-  expect(plain[3].top).toBeGreaterThan(plain[0].top);
+  await expect(page.locator('#dPressMode')).toHaveText('Auto');
+  await expect(page.locator('#dPressMode')).toHaveClass(/\bon\b/);
   await shot(page, 'setup-actions');
   await page.evaluate(() => {
     document.getElementById('dFirst').value = '5';
@@ -2705,7 +2715,7 @@ test('Setup buttons, start hole, and the scoring row', async ({ page }) => {
   const full = await grid.locator('button:visible').evaluateAll(els => els.map(el => el.id));
   expect(full).toContain('setupUpdate');
   expect(full).toContain('setupSaveAs2');
-  expect(full).toHaveLength(6);
+  expect(full).toHaveLength(5);
   await grid.scrollIntoViewIfNeeded();
   await shot(page, 'setup-actions-six');
   const start = await page.locator('#startHole').evaluate(el => Math.round(el.getBoundingClientRect().height));
@@ -2724,6 +2734,24 @@ test('Setup buttons, start hole, and the scoring row', async ({ page }) => {
     drawHole();
     showScreen('setup');
   });
+  const even = await page.locator('#bets .matchcard').first().evaluate(card => {
+    const width = els => {
+      const rows = new Map();
+      els.forEach(el => {
+        const r = el.getBoundingClientRect();
+        const key = Math.round(r.top);
+        if (!rows.has(key)) rows.set(key, []);
+        rows.get(key).push(Math.round(r.width));
+      });
+      return [...rows.values()].every(ws => ws.length && Math.max(...ws) - Math.min(...ws) <= 1);
+    };
+    return {
+      bets: width([...card.querySelectorAll('.brow .b')]),
+      tools: width([...card.querySelectorAll('.matchtools > *')])
+    };
+  });
+  expect(even.bets).toBeTruthy();
+  expect(even.tools).toBeTruthy();
   await page.evaluate(() => { window.confirm = () => { window.__clearAsked = true; return false; }; });
   await page.locator('#clearAll').click();
   await expect(page.locator('#clearAll')).toHaveText('Clear all scores? Tap again');
@@ -2743,6 +2771,75 @@ test('Setup buttons, start hole, and the scoring row', async ({ page }) => {
   expect(await page.evaluate(() => holeScores[0][0])).toBe(5);
   await page.locator('.setup-go').scrollIntoViewIfNeeded();
   await shot(page, 'setup-go');
+});
+
+test('press limit defaults to no limit and one button cycles the mode', async ({ page }) => {
+  await page.evaluate(() => {
+    players = [
+      { name: 'Alex', initials: 'AB', tee: 'Blue', hcp: '0', box: false },
+      { name: 'Chris', initials: 'CD', tee: 'Blue', hcp: '0', box: false }
+    ];
+    draw();
+    showScreen('setup');
+  });
+  const card = page.locator('#bets .matchcard').first();
+  const mode = card.locator('button[data-press-setup]');
+  await expect(mode).toHaveCount(1);
+  await expect(mode).toHaveText('Press A');
+  await expect(mode).toHaveClass(/\bon\b/);
+  await expect(card.locator('select[data-cap], button[data-turn]')).toHaveCount(0);
+  await mode.click();
+  await expect(page.locator('#pressSetupSheet')).toBeVisible();
+  await expect(page.locator('#pressSetupCap')).toHaveValue('');
+  await page.locator('[data-press-pick="manual"]').click();
+  await page.locator('#pressSetupDone').click();
+  await expect(mode).toHaveText('Press M');
+  await mode.click();
+  await page.locator('[data-press-pick="off"]').click();
+  await page.locator('#pressSetupDone').click();
+  await expect(mode).toHaveText('Press Off');
+  await expect(mode).toHaveClass(/press-off/);
+  const sameRow = await page.evaluate(() => {
+    const start = document.getElementById('startHole').getBoundingClientRect();
+    const date = document.getElementById('roundDate').getBoundingClientRect();
+    return Math.abs(start.top - date.top) < 12;
+  });
+  expect(sameRow).toBeTruthy();
+  await expect(page.locator('#setupHome, #toGate')).toHaveCount(0);
+  await expect(page.locator('#screen-setup')).not.toContainText('Saved rounds');
+  await expect(page.locator('#screen-gate h2', { hasText: 'Saved rounds' })).toHaveCount(1);
+  expect(await page.evaluate(() => normalizeSetup({ name: 'Plain', first: 10, second: 10, overall: 10 }).maxPresses)).toBeNull();
+  const added = await page.evaluate(() => {
+    const name = 'AB vs CD';
+    amounts[name].on = true;
+    amounts[name].pressMode = 'manual';
+    amounts[name].autoPress = false;
+    amounts[name].press = 5;
+    amounts[name].pressFront = 5;
+    amounts[name].pressBack = 5;
+    delete amounts[name].maxPresses;
+    holeScores = [freshScores(), freshScores()];
+    holeScores[0][0] = 4;
+    holeScores[1][0] = 5;
+    holeNo = 1;
+    showScreen('score');
+    drawHole();
+    const ok = [];
+    for (let h = 2; h <= 6; h++) ok.push(addManualPress(name, 'b', h));
+    drawHole();
+    return { ok, cap: pressCap(amounts[name]), used: pressesUsed(name, 2) };
+  });
+  expect(added.cap).toBeNull();
+  expect(added.ok).toEqual([true, true, true, true, true]);
+  expect(added.used).toBe(5);
+  const blocked = await page.evaluate(() => {
+    amounts['AB vs CD'].offers = [];
+    amounts['AB vs CD'].maxPresses = 1;
+    drawHole();
+    return { first: addManualPress('AB vs CD', 'b', 2), second: addManualPress('AB vs CD', 'b', 3) };
+  });
+  expect(blocked.first).toBe(true);
+  expect(blocked.second).toBe(false);
 });
 
 test('Junk rows expand one player and keep the carried greenie total', async ({ page }) => {
@@ -2812,11 +2909,12 @@ test('Card picker outlines each side and grays the rest', async ({ page }) => {
     showScreen('card');
     drawHole();
   });
-  await page.locator('#matchPick button[data-pick="TL"]').click();
-  await expect(page.locator('#matchPick button[data-pick="TL"]')).toHaveClass(/on/);
-  const picked = await page.locator('#matchPick button[data-pick="TL"]').evaluate(el => getComputedStyle(el).backgroundColor);
+  await expect(page.locator('#matchPick button[data-pick]').evaluateAll(els => els.map(el => el.dataset.pick))).resolves.toEqual(['all']);
+  await page.locator('#matchPick button[data-match="TL vs GS"]').click();
+  await expect(page.locator('#matchPick button[data-match="TL vs GS"]')).toHaveClass(/on/);
+  const picked = await page.locator('#matchPick button[data-match="TL vs GS"]').evaluate(el => getComputedStyle(el).backgroundColor);
   expect(picked).toBe('rgb(31, 107, 69)');
-  await expect(page.locator('#matchPick .pick-opponents')).toContainText('v GS');
+  await expect(page.locator('#matchPick')).toContainText('TL v GS');
   expect(await page.evaluate(() => cardMatchName)).toBe('TL vs GS');
   const cols = await page.locator('#card table.scorecard').first().locator('th.who').evaluateAll(els => els.map(el => ({
     id: el.textContent.trim().slice(0, 2),
@@ -2858,7 +2956,7 @@ test('Saved rounds keep Delete, Export, and Rename on one row', async ({ page })
     showScreen('gate');
     drawSaved();
   });
-  await expect(page.locator('.round-item .title')).toContainText('Nov 25, 2026 · Wood Ranch · TL GS');
+  await expect(page.locator('.round-item .title')).toContainText('2026-11-25 · Wood Ranch · TL GS');
   const tops = await page.locator('.round-tools button').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().top)));
   expect(new Set(tops).size).toBe(1);
   const width = await page.locator('.round-tools').first().evaluate(el => el.getBoundingClientRect().width);
@@ -2892,24 +2990,25 @@ test('The score name uses a short date and the autosave line is a chip', async (
     amounts = {};
     showScreen('score');
     drawHole();
+    showScreen('gate');
   });
-  await expect(page.locator('#roundName')).toHaveText('Nov 25 · Wood Ranch · TL GS LB AM SC');
-  await page.locator('#roundRename').click();
-  await expect(page.locator('#roundDetail input.round-name-input')).toBeVisible();
-  await page.locator('#roundDetail input.round-name-input').fill('Nov 25 · Wood Ranch · TL GS LB AM SC');
-  await page.locator('#roundDetail input.round-name-input').press('Enter');
+  await expect(page.locator('#holeView #roundDetail, #holeView .autosave-note')).toHaveCount(0);
+  await expect(page.locator('#savedList .round-item .title')).toContainText('2026-11-25 · Wood Ranch · TL GS LB AM SC');
+  await page.locator('[data-rename]').click();
+  await page.locator('.round-item input').fill('2026-11-25 · Wood Ranch · TL GS LB AM SC');
+  await page.locator('.round-item input').press('Enter');
   expect(await page.evaluate(() => roundName)).toBe('');
-  await page.locator('#roundDetail').scrollIntoViewIfNeeded();
+  await page.locator('.round-item').scrollIntoViewIfNeeded();
   await shot(page, 'round-name');
-  const note = page.locator('.autosave-note');
-  await expect(note).toHaveText('Rounds save automatically.');
+  const note = page.locator('#screen-gate .autosave-note');
+  await expect(note).toHaveText('Rounds automatically save when scores are entered.');
   const chip = await note.evaluate(el => {
     const s = getComputedStyle(el);
-    return { size: parseFloat(s.fontSize), weight: parseInt(s.fontWeight, 10), bg: s.backgroundColor };
+    return { size: parseFloat(s.fontSize), weight: parseInt(s.fontWeight, 10), home: !!el.closest('#screen-gate') };
   });
-  expect(chip.size).toBeGreaterThanOrEqual(14);
-  expect(chip.weight).toBeGreaterThanOrEqual(600);
-  expect(chip.bg).not.toBe('rgba(0, 0, 0, 0)');
+  expect(chip.size).toBeLessThanOrEqual(12);
+  expect(chip.weight).toBeLessThan(600);
+  expect(chip.home).toBeTruthy();
   await note.scrollIntoViewIfNeeded();
   await shot(page, 'autosave-chip');
 });
@@ -2919,7 +3018,7 @@ test('Home shows the app version from the same string as the cache', async ({ pa
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const cache = (sw.match(/const CACHE = '([^']+)'/) || [])[1];
   const app = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
-  expect(cache).toBe('golf-v38');
+  expect(cache).toBe('golf-v39');
   expect(app).toBe(cache);
   await page.evaluate(() => showScreen('gate'));
   const line = page.locator('#appVersion');
@@ -2928,67 +3027,541 @@ test('Home shows the app version from the same string as the cache', async ({ pa
   await shot(page, 'home-version');
 });
 
-test('tapping each player initials button selects that card view', async ({ page }) => {
-  async function round(ids) {
-    await page.evaluate((ids) => {
-      const pars = courses['Wood Ranch'].par.slice();
-      currentCourse = 'Wood Ranch';
-      players = ids.map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'TL' || id === 'GS' }));
-      holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
-      holeScores = holePlayers.map(() => pars.slice());
-      holeMarks = holePlayers.map(() => freshMarks());
-      const stake = {};
-      ids.forEach(id => { stake[id] = 0; });
-      amounts = {};
-      const m = matchNames();
-      m.team.forEach(name => {
-        amounts[name] = { on: true, first: 5, second: 5, overall: 5, press: 0, pressFront: 0, pressBack: 0, pressDown: 2, autoPress: false, player: stake, offers: [] };
-      });
-      m.side.forEach(name => {
-        amounts[name] = { on: false, first: 5, second: 5, overall: 5, press: 0, pressFront: 0, pressBack: 0, pressDown: 2, autoPress: false, player: stake, offers: [] };
-      });
-      roundStop = null;
-      holeNo = 0;
-      startAt = 0;
-      playedThru = 8;
-      ninesPlayed = null;
-      cardPick = 'box';
-      cardMatchName = '';
-      syncPlayedNines();
-      showScreen('card');
-      drawHole();
-    }, ids);
-  }
-  async function columns() {
-    return page.locator('#card table.scorecard').first().locator('th.who').evaluateAll(els => els.map(el => ({
-      id: (el.textContent || '').trim().slice(0, 2),
-      side: el.classList.contains('side'),
-      dim: el.classList.contains('dim')
-    })));
-  }
-  for (const ids of [['TL', 'GS', 'LB', 'AM'], ['TL', 'GS', 'LB', 'AM', 'SC']]) {
-    await round(ids);
-    const buttons = page.locator('#matchPick .pickrow').first().locator('button[data-pick]');
-    const labels = await buttons.evaluateAll(els => els.map(el => el.dataset.pick).filter(id => id !== 'all' && id !== 'box'));
-    expect(labels).toEqual(ids);
-    for (let i = 0; i < labels.length; i++) {
-      const id = labels[i];
-      const btn = page.locator('#matchPick button[data-pick="' + id + '"]');
-      await btn.scrollIntoViewIfNeeded();
-      await btn.tap();
-      await expect(btn).toHaveClass(/\bon\b/);
-      expect(await btn.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(31, 107, 69)');
-      expect(await page.evaluate(() => cardPick)).toBe(id);
-      const cols = await columns();
-      const mine = cols.filter(c => c.id === id)[0];
-      expect(mine.side).toBeTruthy();
-      expect(mine.dim).toBeFalsy();
-      expect(cols.some(c => c.side)).toBeTruthy();
-      if (ids.length === 5) expect(cols.some(c => c.dim)).toBeTruthy();
-      if (ids.length === 5 && i === 3) {
-        await page.locator('#matchPick').scrollIntoViewIfNeeded();
-        await shot(page, 'card-fourth-initials');
+test('match buttons switch the outlined sides', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    const ids = ['TL', 'GS', 'LB', 'AM', 'SC'];
+    players = ids.map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
+    holeScores = holePlayers.map(() => pars.slice());
+    holeMarks = holePlayers.map(() => freshMarks());
+    const stake = {};
+    ids.forEach(id => { stake[id] = 0; });
+    amounts = {};
+    matchNames().team.forEach(name => {
+      amounts[name] = { on: true, first: 5, second: 5, overall: 5, press: 0, pressFront: 0, pressBack: 0, pressDown: 2, autoPress: false, player: stake, offers: [] };
+    });
+    roundStop = null; holeNo = 0; startAt = 0; playedThru = 8; ninesPlayed = null;
+    cardPick = 'all'; cardMatchName = '';
+    syncPlayedNines();
+    showScreen('card');
+    drawHole();
+  });
+  await expect(page.locator('#matchPick button[data-pick="TL"]')).toHaveCount(0);
+  const first = page.locator('#matchPick button[data-match="Box (LB+AM) vs TL+GS"]');
+  await first.tap();
+  await expect(first).toHaveClass(/on/);
+  const cols = () => page.locator('#card table.scorecard').first().locator('th.who').evaluateAll(els => els.map(el => ({
+    id: (el.textContent || '').trim().slice(0, 2),
+    side: el.classList.contains('side'),
+    dim: el.classList.contains('dim'),
+    edge: (el.getAttribute('style') || '').indexOf('1c2b22') >= 0
+  })));
+  let seen = await cols();
+  expect(seen.find(c => c.id === 'GS').side).toBeTruthy();
+  expect(seen.find(c => c.id === 'SC').dim).toBeTruthy();
+  expect(seen.filter(c => c.edge).length).toBeGreaterThan(1);
+  const second = page.locator('#matchPick button[data-match="Box (LB+AM) vs TL+SC"]');
+  await second.tap();
+  seen = await cols();
+  expect(seen.find(c => c.id === 'SC').side).toBeTruthy();
+  expect(seen.find(c => c.id === 'GS').dim).toBeTruthy();
+});
+
+test('manual press starts from the hole that is down, then Undo, Drop, and Add', async ({ page }) => {
+  await page.evaluate(() => {
+    showScreen('score');
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    players = [
+      { name: 'Alex', initials: 'AB', tee: 'Blue', hcp: '0', box: false },
+      { name: 'Chris', initials: 'CD', tee: 'Blue', hcp: '0', box: false }
+    ];
+    draw();
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
+    holeScores = [pars.slice(), pars.slice()];
+    holeScores[0][0] = 4;
+    holeScores[1][0] = 6;
+    for (let h = 1; h < 18; h++) { holeScores[0][h] = null; holeScores[1][h] = null; }
+    holeMarks = holePlayers.map(() => freshMarks());
+    amounts = { 'AB vs CD': { on: true, first: 5, second: 5, overall: 5, press: 5, pressFront: 5, pressBack: 5, pressDown: 2, autoPress: false, pressMode: 'manual', player: { AB: 0, CD: 0 }, offers: [], manual: [], maxPresses: null } };
+    roundStop = null; holeNo = 1; startAt = 0; playedThru = 0; ninesPlayed = null;
+    syncPlayedNines();
+    showScreen('score');
+    drawHole();
+  });
+  await expect(page.locator('#scoreStatus')).toContainText('1st 9:');
+  await expect(page.locator('#scoreStatus')).toContainText('thru 1');
+  await expect(page.locator('#scoreStatus')).toContainText('▲1');
+  expect(await page.locator('#scoreStatus .up').first().evaluate(el => getComputedStyle(el).color)).toBe('rgb(125, 255, 176)');
+  await page.locator('#openPress').click();
+  const press = page.locator('#presses button[data-press-toggle]');
+  await expect(press).toContainText('press');
+  await expect(press).not.toContainText('(M)');
+  expect(await press.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await page.locator('#scoreStatus').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-score-press');
+  await press.tap();
+  expect(await page.evaluate(() => amounts['AB vs CD'].offers.some(o => o.from === 2 && o.status === 'yes'))).toBe(true);
+  await expect(press).toHaveClass(/\bon\b/);
+  await expect(press).toHaveClass(/\bon\b/);
+  await expect(page.locator('#presses button[data-press-undo]')).toHaveCount(0);
+  await expect(page.locator('.ptag').first()).toContainText('P1 AS');
+  await page.evaluate(() => { swallowGhost = false; document.querySelector('.banner').click(); });
+  await expect(page.locator('#statusBody')).toContainText('P1 (M) hole 2');
+  await expect(page.locator('#statusBody')).toContainText('1st 9:');
+  await shot(page, 'v39-press-on');
+  await page.locator('#statusSheetDone').click();
+  await press.tap();
+  expect(await page.evaluate(() => (amounts['AB vs CD'].offers || []).length)).toBe(0);
+  await expect(press).not.toHaveClass(/\bon\b/);
+  await press.tap();
+  await page.evaluate(() => { showScreen('standing'); });
+  await expect(page.locator('#cardStanding')).toContainText('P1 (M) hole 2');
+  await expect(page.locator('#cardStanding button.drop')).toHaveCount(0);
+  await expect(page.locator('#cardStanding')).not.toContainText('counts toward');
+  const added = await page.evaluate(() => {
+    swallowGhost = false;
+    window.confirm = (msg) => { window.__addAsk = msg; return false; };
+    document.querySelector('#cardStanding button[data-press-add]').click();
+    const declined = amounts['AB vs CD'].offers.length;
+    window.confirm = (msg) => { window.__addAsk = msg; return true; };
+    document.querySelector('#cardStanding input[data-press-hole]').value = '3';
+    document.querySelector('#cardStanding button[data-press-add]').click();
+    return { ask: window.__addAsk, declined, n: amounts['AB vs CD'].offers.length };
+  });
+  expect(added.declined).toBe(1);
+  expect(added.ask).toContain('Are you sure');
+  expect(added.n).toBe(2);
+  await page.locator('#cardStanding').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-match-presses');
+  const capped = await page.evaluate(() => {
+    amounts['AB vs CD'].maxPresses = 1;
+    drawHole();
+    swallowGhost = false;
+    window.alert = (msg) => { window.__cap = msg; };
+    window.confirm = () => true;
+    document.querySelector('#cardStanding button[data-press-add]').click();
+    return window.__cap || '';
+  });
+  expect(capped).toContain('Max 1');
+});
+
+test('turn press raises the 2nd 9 and the 2nd 9 junk, and all square pays nothing', async ({ page }) => {
+  const play = (square) => page.evaluate((square) => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    players = [
+      { name: 'Alex', initials: 'AB', tee: 'Blue', hcp: '0', box: false },
+      { name: 'Chris', initials: 'CD', tee: 'Blue', hcp: '0', box: false }
+    ];
+    draw();
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
+    holeScores = [pars.slice(), pars.slice()];
+    holeMarks = holePlayers.map(() => freshMarks());
+    if (!square) holeScores[1][0] = pars[0] + 1;
+    holeScores[0][9] = pars[9] - 1;
+    junkTypes.birdie.on = true;
+    junkTypes.eagle.on = false;
+    amounts = {
+      'AB vs CD': {
+        on: true, first: 10, second: 10, overall: 10, press: 0, pressFront: 0, pressBack: 0, pressDown: 2,
+        autoPress: false, pressMode: 'manual', player: { AB: 2, CD: 2 }, offers: [], manual: [],
+        turnPress: true, turnSecond: 20, turnJunk: 5, turnTaken: true
       }
-    }
+    };
+    roundStop = null; holeNo = 9; startAt = 0; playedThru = 17; ninesPlayed = null;
+    syncPlayedNines();
+    showScreen('settle');
+    drawHole();
+    settle();
+    return { roll: lastSettle.roll, text: document.getElementById('settle').innerText };
+  }, square);
+  const pressed = await play(false);
+  expect(pressed.roll.AB).toBe(45);
+  expect(pressed.roll.CD).toBe(-45);
+  expect(pressed.text).toContain('2nd 9');
+  await page.locator('#settle').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-turn-settle');
+  await page.evaluate(() => { amounts['AB vs CD'].turnTaken = false; holeNo = 9; showScreen('score'); drawHole(); });
+  await page.locator('#openPress').click();
+  await expect(page.locator('#presses button[data-turn-go]')).toContainText('press');
+  await expect(page.locator('#scoreStatus .turnlab')).toHaveText('Turn press');
+  await expect(page.locator('#scoreStatus')).toContainText('▲1');
+  const banner = await page.locator('#scoreStatus').innerText();
+  expect(banner).not.toMatch(/dnTurn|▼Turn/);
+  await page.locator('#presses').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-turn-offer');
+  await page.evaluate(() => { swallowGhost = false; document.querySelector('#presses button[data-turn-go]').click(); });
+  await expect(page.locator('#presses button[data-turn-go]')).toHaveClass(/\bon\b/);
+  await shot(page, 'v39-turn-on');
+  const square = await play(true);
+  expect(square.roll.AB).toBe(22);
+  expect(square.roll.CD).toBe(-22);
+});
+
+test('Card match buttons use both sides of the pairing', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    const ids = ['TL', 'GS', 'LB', 'AM', 'SC'];
+    players = ids.map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'TL' || id === 'GS' }));
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
+    holeScores = holePlayers.map(() => pars.slice());
+    holeMarks = holePlayers.map(() => freshMarks());
+    const stake = {};
+    ids.forEach(id => { stake[id] = 0; });
+    amounts = {};
+    matchNames().team.forEach(name => { amounts[name] = { on: true, first: 5, second: 5, overall: 5, press: 0, pressFront: 0, pressBack: 0, pressDown: 2, autoPress: false, pressMode: 'manual', player: stake, offers: [] }; });
+    roundStop = null; holeNo = 0; startAt = 0; playedThru = 8; ninesPlayed = null;
+    cardPick = 'LB'; cardMatchName = '';
+    syncPlayedNines();
+    showScreen('card');
+    drawHole();
+  });
+  const labels = await page.locator('#matchPick .pick-opponents button').allInnerTexts();
+  expect(labels.some(t => t.indexOf('LB+AM') >= 0 && t.indexOf('TL+GS') >= 0)).toBeTruthy();
+  expect(new Set(labels).size).toBe(labels.length);
+  await page.locator('#matchPick').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-card-labels');
+});
+
+test('Set to $0 stays green while every bet is zero', async ({ page }) => {
+  await page.evaluate(() => {
+    showScreen('setup');
+    document.getElementById('dFirst').value = '5';
+    paintZeroBets();
+  });
+  await expect(page.locator('#noMoney')).not.toHaveClass(/\bon\b/);
+  await page.locator('#noMoney').click();
+  await expect(page.locator('#noMoney')).toHaveClass(/\bon\b/);
+  expect(await page.locator('#noMoney').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(31, 107, 69)');
+  await page.locator('#amtActions').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-setup-bets');
+  await expect(page.locator('#dPressMode')).toHaveText('Auto');
+  await page.locator('#dPressMode').click();
+  await expect(page.locator('#dPressMode')).toHaveText('Manual');
+  await expect(page.locator('#dPressMode')).toHaveClass(/\bon\b/);
+  await page.locator('#dPressMode').click();
+  await expect(page.locator('#dPressMode')).toHaveText('Off');
+  await expect(page.locator('#dPressMode')).toHaveClass(/mode-off/);
+  await expect(page.locator('#dPressMode')).not.toHaveClass(/\bon\b/);
+});
+
+test('plus and minus still set par, birdie, bogey, eagle, and double', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    players = ['AB', 'CD'].map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
+    holeScores = holePlayers.map(() => pars.map(() => null));
+    holeMarks = holePlayers.map(() => freshMarks());
+    amounts = {};
+    roundStop = null; holeNo = 0; startAt = 0; playedThru = -1; ninesPlayed = null;
+    syncPlayedNines();
+    showScreen('score');
+    drawHole();
+  });
+  await expect(page.locator('#bigScores')).toHaveCount(0);
+  await expect(page.locator('.srow.picked')).toHaveCount(0);
+  await page.locator('#scores .srow').nth(0).locator('button[data-set]').click();
+  expect(await page.evaluate(() => holeScores[0][0])).toBe(4);
+  await page.evaluate(() => { holeScores[1][0] = null; drawHole(); });
+  await page.locator('#scores .srow').nth(1).locator('button[data-d="-1"]').click();
+  expect(await page.evaluate(() => holeScores[1][0])).toBe(3);
+  await page.locator('#scores .srow').nth(1).locator('button[data-d="-1"]').click();
+  expect(await page.evaluate(() => holeScores[1][0])).toBe(2);
+  await page.evaluate(() => { holeScores[0][0] = null; drawHole(); });
+  await page.locator('#scores .srow').nth(0).locator('button[data-d="1"]').click();
+  expect(await page.evaluate(() => holeScores[0][0])).toBe(5);
+  await page.locator('#scores .srow').nth(0).locator('button[data-d="1"]').click();
+  expect(await page.evaluate(() => holeScores[0][0])).toBe(6);
+  expect(await page.evaluate(() => holeNo)).toBe(0);
+});
+
+test('More opens junk chips for that player and shows a count', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    players = ['AB', 'CD'].map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
+    holeScores = holePlayers.map(() => pars.map(() => null));
+    holeScores[0][0] = 4; holeScores[1][0] = 5;
+    holeMarks = holePlayers.map(() => freshMarks());
+    junkTypes.sandy.on = true;
+    amounts = {};
+    roundStop = null; holeNo = 0; startAt = 0; playedThru = 0; ninesPlayed = null;
+    syncPlayedNines();
+    showScreen('score');
+    drawHole();
+  });
+  await expect(page.locator('#junkChips')).toHaveCount(0);
+  await expect(page.locator('.junkbtn').nth(1)).toHaveText('More');
+  await page.locator('.junkbtn').nth(1).click();
+  await expect(page.locator('#junkSheet')).toBeVisible();
+  await expect(page.locator('#junkSheet')).toContainText('Tap a chip to credit CD');
+  await page.locator('#junkSheet button[data-chip="sandy"]').click();
+  expect(await page.evaluate(() => holeMarks[1][0].sandy)).toBe(1);
+  await expect(page.locator('#junkSheet button[data-chip="sandy"]')).toHaveClass(/on/);
+  await page.locator('#junkSheet').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-more-popup');
+  await page.locator('#junkSheetDone').click();
+  await expect(page.locator('.junkbtn').nth(1).locator('.jbadge')).toHaveText('1');
+  await page.locator('.junkbtn').nth(1).scrollIntoViewIfNeeded();
+  await shot(page, 'v39-more-badge');
+  await page.locator('.junkbtn').nth(1).click();
+  await page.locator('#junkSheet button[data-chip="sandy"]').click();
+  expect(await page.evaluate(() => holeMarks[1][0].sandy)).toBe(0);
+  await expect(page.locator('.junkbtn').nth(1)).toHaveText('More');
+});
+
+test('shorthand scores preview mistakes and apply only on tap', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    players = ['AB', 'CD'].map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
+    holeScores = holePlayers.map(() => pars.map(() => null));
+    holeMarks = holePlayers.map(() => freshMarks());
+    amounts = {};
+    roundStop = null; holeNo = 0; startAt = 0; playedThru = -1; ninesPlayed = null;
+    syncPlayedNines();
+    showScreen('score');
+    drawHole();
+  });
+  await expect(page.locator('#shorthandToggle')).toHaveText('Voice');
+  await expect(page.locator('#shorthandBox')).toBeHidden();
+  await page.locator('#shorthand').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-type-closed');
+  await page.locator('#shorthandToggle').click();
+  await page.locator('#shorthandInput').fill('A five C four');
+  await expect(page.locator('#shorthandPreview')).toContainText('AB 5');
+  await expect(page.locator('#shorthandPreview')).toContainText('CD 4');
+  expect(await page.evaluate(() => holeScores[0][0])).toBe(null);
+  await page.locator('#shorthandApply').click();
+  expect(await page.evaluate(() => [holeScores[0][0], holeScores[1][0]])).toEqual([5, 4]);
+  await page.locator('#shorthandInput').fill('ZZ 4 A 3');
+  await expect(page.locator('#shorthandPreview')).toContainText('Unknown player ZZ');
+  await page.locator('#shorthandApply').click();
+  expect(await page.evaluate(() => holeScores[0][0])).toBe(5);
+  await page.locator('#shorthand').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-type-open');
+});
+
+test('v39 review screens', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    const ids = ['TL', 'GS', 'LB', 'AM', 'SC'];
+    const full = { TL: 'Topper Larsen', GS: 'Gina Smith', LB: 'Lee Brown', AM: 'Amy Moore', SC: 'Sam Chen' };
+    players = ids.map(id => ({ name: full[id], initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
+    draw();
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
+    holeScores = holePlayers.map(() => pars.map(() => null));
+    holeScores[0][0] = 4; holeScores[1][0] = 6; holeScores[2][0] = 5; holeScores[3][0] = 5; holeScores[4][0] = 5;
+    holeScores[0][1] = 6; holeScores[1][1] = 6; holeScores[2][1] = 4; holeScores[3][1] = 5; holeScores[4][1] = 6;
+    holeMarks = holePlayers.map(() => freshMarks());
+    const stake = {};
+    ids.forEach(id => { stake[id] = 0; });
+    const manual = { on: true, first: 5, second: 5, overall: 5, press: 5, pressFront: 5, pressBack: 5, pressDown: 2, autoPress: false, pressMode: 'manual', player: stake, offers: [], manual: [] };
+    const auto = Object.assign({}, manual, { autoPress: true, pressMode: 'auto', pressDown: 1, offers: [] });
+    amounts = {
+      'Box (LB+AM) vs TL+GS': Object.assign({}, manual, { offers: [{ from: 2, by: 'a', status: 'yes' }] }),
+      'Box (LB+AM) vs GS+SC': Object.assign({}, manual),
+      'Box (LB+AM) vs TL+SC': auto
+    };
+    roundStop = null; holeNo = 1; startAt = 0; playedThru = 0; ninesPlayed = null;
+    syncPlayedNines(); showScreen('score'); drawHole();
+  });
+  await expect(page.locator('#scores .who').first()).toHaveText('Topper (TL)');
+  await shot(page, 'v39-score-five');
+  const scoreFont = await page.evaluate(() => ({
+    score: getComputedStyle(document.querySelector('.sline .score')).fontSize,
+    pick: getComputedStyle(document.querySelector('.sline .pick')).fontSize,
+    lines: [...document.querySelectorAll('#scoreStatus .b-line')].map(el => el.scrollHeight <= el.clientHeight + 1)
+  }));
+  expect(scoreFont.score).toBe(scoreFont.pick);
+  expect(scoreFont.lines.every(Boolean)).toBeTruthy();
+  await expect(page.locator('#holeView #standing')).toHaveCount(0);
+  await expect(page.locator('#scores .schips')).toHaveCount(0);
+  await page.locator('.banner').first().click();
+  await expect(page.locator('#statusSheet')).toBeVisible();
+  await expect(page.locator('.banner').first().locator('.ptag')).toContainText('P1 ▲1');
+  await expect(page.locator('#statusBody')).toContainText('P1 (M) hole 2');
+  await expect(page.locator('#statusBody')).toContainText('▲1');
+  await expect(page.locator('#statusBody')).toContainText('(A)');
+  await shot(page, 'v39-status-popup');
+  await page.locator('#statusSheetDone').click();
+  await page.locator('#openPress').click();
+  await expect(page.locator('#pressSheetTitle')).toHaveText('1st 9 Presses');
+  await expect(page.locator('#presses')).toContainText('1P (M)');
+  await expect(page.locator('#presses')).toContainText('(A)');
+  await shot(page, 'v39-press-popup');
+  await page.evaluate(() => { pressSheetOpen = false; document.getElementById('pressSheet').hidden = true; });
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    holePlayers.forEach((p, i) => { holeScores[i] = pars.map((par, h) => h <= 11 ? par : null); });
+    holeScores[2][1] = pars[1] - 1;
+    holeScores[2][9] = pars[9] - 1;
+    holeScores[0][10] = pars[10] - 1;
+    amounts['Box (LB+AM) vs TL+GS'].offers = [{ from: 2, by: 'a', status: 'yes' }, { from: 11, by: 'b', status: 'yes' }];
+    holeNo = 11; playedThru = 11; drawHole();
+  });
+  const backTags = await page.locator('.banner').first().locator('.ptag').allInnerTexts();
+  expect(backTags[0]).toContain('P1');
+  expect(backTags[1]).toContain('P2');
+  expect(backTags[1]).toContain('▼');
+  expect(await page.locator('.banner').first().locator('.ptag .dn').evaluate(el => getComputedStyle(el).color)).toBe('rgb(196, 35, 24)');
+  const backLines = await page.locator('.banner').first().locator('.b-line').evaluateAll(els => els.every(el => el.scrollHeight <= el.clientHeight + 1));
+  expect(backLines).toBeTruthy();
+  await shot(page, 'v39-bar-back');
+  await page.evaluate(() => {
+    const order = playOrder();
+    holeNo = order[order.length - 1];
+    drawHole();
+  });
+  await expect(page.locator('#post')).toHaveText('Finish');
+  await shot(page, 'v39-finish');
+  await page.evaluate(() => { drawBets(); showScreen('setup'); });
+  await page.locator('#bets .matchtools').last().evaluate(el => el.scrollIntoView({ block: 'start' }));
+  await shot(page, 'v39-setup-home');
+  await page.locator('button[data-press-setup]').first().click();
+  await expect(page.locator('#pressSetupSheet')).toBeVisible();
+  await shot(page, 'v39-press-setup');
+  await page.locator('#pressSetupDone').click();
+  await page.evaluate(() => showScreen('gate'));
+  await expect(page.locator('#quitRound')).toBeVisible();
+  await expect(page.locator('#exportRound, #exportThis')).toHaveCount(0);
+  await expect(page.locator('#screen-gate h2', { hasText: 'Saved rounds' })).toBeVisible();
+  await expect(page.locator('#savedList .round-item')).toBeVisible();
+  await expect(page.locator('#savedList [data-export]')).toHaveCount(1);
+  await page.locator('.round-tools').evaluate(el => {
+    const y = el.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 12;
+    window.scrollTo(0, Math.max(0, y));
+  });
+  await shot(page, 'v39-home-saved');
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    const ids = ['TL', 'GS', 'LB', 'AM', 'SC'];
+    players = ids.map(id => ({ name: id, initials: id, tee: 'Blue', hcp: id === 'LB' ? '2' : id === 'AM' ? '14' : id === 'GS' ? '10' : id === 'SC' ? '8' : '6', box: id === 'LB' || id === 'AM' }));
+    draw();
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: p.hcp, box: !!p.box }));
+    const gross = [[5,6,4,6,5],[6,7,5,7,6],[4,3,3,4,3],[4,5,4,6,5],[5,6,4,5,4],[5,6,5,6,5],[3,4,3,3,4],[4,5,4,5,4],[5,5,4,6,5]];
+    holeScores = holePlayers.map((p, i) => pars.map((par, h) => gross[h] ? gross[h][i] : par));
+    holeMarks = holePlayers.map(() => freshMarks());
+    const stake = {};
+    ids.forEach(id => { stake[id] = 2; });
+    amounts = {};
+    matchNames().team.forEach(name => { amounts[name] = { on: true, first: 10, second: 10, overall: 10, press: 0, pressFront: 0, pressBack: 0, pressDown: 2, autoPress: false, player: stake, offers: [] }; });
+    cardView = 'gross';
+    cardPick = 'match';
+    cardMatchName = 'Box (LB+AM) vs TL+GS';
+    holeNo = 8; playedThru = 8; ninesPlayed = null; roundStop = null;
+    syncPlayedNines(); showScreen('card'); drawHole();
+  });
+  const widths = await page.locator('#card th.who').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().width)));
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+  await shot(page, 'v39-card-gross');
+  await page.evaluate(() => { setCardView('net'); });
+  await shot(page, 'v39-card-net');
+  await page.evaluate(() => { cardMatchName = 'Box (LB+AM) vs TL+SC'; cardPick = 'match'; drawHole(); });
+  await shot(page, 'v39-card-match2');
+});
+
+test('score bar lists every press and Nassau names the format', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    const ids = ['TL', 'NS', 'AB', 'CD'];
+    players = ids.map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
+    draw();
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
+    holeScores = holePlayers.map(() => pars.map(() => null));
+    for (let h = 0; h < 9; h++) holePlayers.forEach((p, i) => { holeScores[i][h] = pars[h]; });
+    holeScores[0][0] = pars[0] - 1;
+    holeScores[1][1] = pars[1] - 1;
+    holeScores[0][3] = pars[3] - 1;
+    holeMarks = holePlayers.map(() => freshMarks());
+    const stake = {};
+    ids.forEach(id => { stake[id] = 0; });
+    amounts = { 'TL vs NS': { on: true, first: 5, second: 5, overall: 5, press: 5, pressFront: 5, pressBack: 5, pressDown: 2, autoPress: false, pressMode: 'manual', player: stake, offers: [{ from: 2, by: 'a', status: 'yes' }, { from: 4, by: 'a', status: 'yes' }, { from: 10, by: 'a', status: 'yes' }, { from: 11, by: 'a', status: 'yes' }], manual: [] } };
+    holeNo = 8; playedThru = 8; startAt = 0; roundStop = null; ninesPlayed = null;
+    syncPlayedNines(); showScreen('score'); drawHole();
+  });
+  await expect(page.locator('#barTeams')).toHaveText('TL vs NS');
+  await expect(page.locator('#scoreStatus .b-text').first()).toContainText('1st 9:');
+  await expect(page.locator('#scoreStatus .b-text').first()).toContainText('thru 9');
+  await expect(page.locator('#scoreStatus .b-text').first()).not.toContainText('TL');
+  const frontTags = await page.locator('.banner').first().locator('.ptag').allInnerTexts();
+  expect(frontTags.length).toBe(2);
+  expect(frontTags[0]).toContain('P1');
+  expect(frontTags[1]).toContain('P2');
+  await shot(page, 'v39-bar-h9-four');
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    for (let h = 9; h < 12; h++) holePlayers.forEach((p, i) => { holeScores[i][h] = pars[h]; });
+    holeScores[1][9] = pars[9] - 1;
+    holeNo = 11; playedThru = 11; drawHole();
+  });
+  await expect(page.locator('#scoreStatus')).toContainText('2nd 9:');
+  await expect(page.locator('#scoreStatus')).toContainText('thru 12');
+  await expect(page.locator('.banner').first().locator('.ptag')).toHaveCount(4);
+  await shot(page, 'v39-bar-h12-four');
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    const ids = ['TL', 'GS', 'LB', 'AM', 'SC'];
+    const full = { TL: 'Topper Larsen', GS: 'Gina Smith', LB: 'Lee Brown', AM: 'Amy Moore', SC: 'Sam Chen' };
+    players = ids.map(id => ({ name: full[id], initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
+    draw();
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
+    holeScores = holePlayers.map(() => pars.map(() => null));
+    for (let h = 0; h < 9; h++) holePlayers.forEach((p, i) => { holeScores[i][h] = pars[h]; });
+    holeScores[2][0] = pars[0] - 1;
+    holeScores[0][1] = pars[1] - 1;
+    const stake = {};
+    ids.forEach(id => { stake[id] = 0; });
+    const bet = { on: true, first: 5, second: 5, overall: 5, press: 5, pressFront: 5, pressBack: 5, pressDown: 2, autoPress: false, pressMode: 'manual', player: stake, offers: [], manual: [] };
+    amounts = {
+      'Box (LB+AM) vs TL+GS': Object.assign({}, bet, { offers: [{ from: 2, by: 'a', status: 'yes' }, { from: 10, by: 'a', status: 'yes' }, { from: 11, by: 'b', status: 'yes' }] }),
+      'Box (LB+AM) vs TL+SC': Object.assign({}, bet, { offers: [] }),
+      'Box (LB+AM) vs GS+SC': Object.assign({}, bet, { offers: [] })
+    };
+    holeNo = 8; playedThru = 8; startAt = 0; roundStop = null; ninesPlayed = null;
+    syncPlayedNines(); showScreen('score'); drawHole();
+  });
+  await expect(page.locator('#barTeams')).toHaveText('LB+AM vs TL+GS');
+  await expect(page.locator('#bannerDots .bdot')).toHaveCount(3);
+  await expect(page.locator('#scoreStatus .b-text').first()).toContainText('AS');
+  await expect(page.locator('.ptag').first()).toContainText('P1');
+  await shot(page, 'v39-bar-h9-five');
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    for (let h = 9; h < 12; h++) holePlayers.forEach((p, i) => { holeScores[i][h] = pars[h]; });
+    holeScores[0][10] = pars[10] - 1;
+    holeNo = 11; playedThru = 11; drawHole();
+  });
+  await expect(page.locator('#scoreStatus')).toContainText('2nd 9:');
+  await expect(page.locator('#barTeams')).toHaveText('LB+AM vs TL+GS');
+  expect(await page.locator('.banner').first().locator('.ptag').count()).toBeGreaterThan(1);
+  await shot(page, 'v39-bar-h12-five');
+  await page.evaluate(() => showScreen('setup'));
+  const format = page.locator('button[data-format]').first();
+  await format.scrollIntoViewIfNeeded();
+  await expect(format).toHaveText('Nassau');
+  await shot(page, 'v39-setup-nassau');
+  await format.click();
+  await expect(format).toHaveText('18-hole match');
+});
+
+test('card mockups stay outside the app', async ({ page }) => {
+  await page.goto('/mockups/card-review.html');
+  const ids = ['mock-gross', 'mock-net', 'mock-unselected', 'mock-selected', 'mock-switch-a', 'mock-switch-b', 'mock-low'];
+  for (const id of ids) {
+    const frame = page.locator('#' + id);
+    await frame.screenshot({ path: shotDir + '/' + id + '.png' });
+    await frame.screenshot({ path: artDir + '/' + id + '.png' });
+    await expect(frame.locator('.cap')).not.toBeEmpty();
   }
+  expect(await page.evaluate(() => document.body.innerText)).toContain('Hole 7 is a tie');
 });
