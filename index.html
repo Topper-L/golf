@@ -183,7 +183,10 @@ try {
   .banner .b-full[hidden] { display:none; }
   .banner .up, .banner b.up { color:#0d7a32; }
   .banner .dn, .banner b.dn { color:#c42318; }
-  .banner-dots { display:flex; justify-content:center; gap:6px; margin:0 0 8px; min-height:10px; }
+  .bar-teams { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:2px 0 8px; min-width:0; }
+  .bar-teams[hidden] { display:none; }
+  #barTeams { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:750; }
+  .banner-dots { display:flex; justify-content:flex-end; gap:6px; margin:0; min-height:10px; flex:none; }
   .banner-dots[hidden] { display:none; }
   .banner-dots .bdot { width:7px; height:7px; border-radius:50%; background:#c5d1c8; }
   .banner-dots .bdot.on { background:#1f6b45; }
@@ -202,6 +205,7 @@ try {
   #scoreStatus .b-tags { flex:none; margin-left:auto; }
   #scoreStatus .dn { color:#ff5a5a; }
   #scoreStatus .up { color:#7dffb0; }
+  b.up, b.dn, span.up, span.dn { display:inline-block; position:relative; top:-0.12em; line-height:1; }
   #scoreStatus .ptag { display:inline-block; margin-left:4px; padding:0 5px; border-radius:7px; background:#fff; color:#1c2b22; font-size:11px; line-height:16px; font-weight:800; vertical-align:1px; white-space:nowrap; }
   #scoreStatus .ptag .dn { color:#c42318; }
   #scoreStatus .ptag .up { color:#0d7a32; }
@@ -722,8 +726,8 @@ try {
     <div class="score-top" id="scoreTop"><h1 id="holeTitle">Hole 1</h1></div>
     <div id="holeJump" class="hscroll"></div>
     <div id="scoreStatus" class="score-status"></div>
+    <div class="bar-teams" id="barTeamsRow" hidden><span id="barTeams"></span><div id="bannerDots" class="banner-dots" hidden></div></div>
     <div id="matchStrip" class="match-strip" hidden></div>
-    <div id="bannerDots" class="banner-dots" hidden></div>
     <p id="postNote"></p>
     <p id="holeNote"></p>
     <p id="scoreHint">− and + set the score. X is a pickup.</p>
@@ -1123,7 +1127,7 @@ function drawBets() {
     const mode = pressModeOf(a);
     const pressLabel = mode === 'off' ? 'Press Off' : mode === 'manual' ? 'Press M' : 'Press A';
     const amt = (f, value, label) => '<span class="b"><span class="bl">' + label + '</span><span class="amt"><button type="button" tabindex="-1" data-nudge="-1" aria-label="Decrease ' + label + '">−</button><input data-bet="' + eName + '" data-f="' + f + '" type="text" inputmode="decimal" value="' + value + '" aria-label="' + label + '"><button type="button" tabindex="-1" data-nudge="1" aria-label="Increase ' + label + '">+</button></span></span>';
-    const mpBtn = '<button type="button" tabindex="-1" data-format="' + eName + '" class="' + (a.mp18 ? 'on' : '') + '">' + (a.mp18 ? '18 holes' : 'Nines') + '</button>';
+    const mpBtn = '<button type="button" tabindex="-1" data-format="' + eName + '" class="' + (a.mp18 ? 'on' : '') + '">' + (a.mp18 ? '18-hole match' : 'Nassau') + '</button>';
     const mpStake = a.mp18 ? amt('mp', Number(a.mp) || 0, '18-hole') : '';
     const junkBits = ids.map(id => '<span class="b"><span class="bl">Junk ' + esc(id) + '</span><span class="amt"><button type="button" tabindex="-1" data-nudge="-1" aria-label="Decrease junk">−</button><input data-bet="' + eName + '" data-p="' + esc(id) + '" type="text" inputmode="decimal" value="' + (a.player[id] || 0) + '" aria-label="Junk ' + esc(id) + '"><button type="button" tabindex="-1" data-nudge="1" aria-label="Increase junk">+</button></span></span>').join('');
     return '<div class="matchcard" data-match="' + eName + '"><div class="matchhead"><span class="title">' + eName + '</span><span class="tag muted" data-match-tag hidden></span></div><p class="hint" hidden></p><p class="povline" hidden></p><div class="brow">' +
@@ -3856,36 +3860,23 @@ function bannerCard(board) {
   const frontPlayed = !!(front && front.played) && !void0;
   const backPlayed = !!(back && back.played) && !segmentVoid(ids, 1);
   const thru = thruCount(ids);
-  const povOf = score => score < 0 ? 'b' : 'a';
-  const pressMark = (leg, pov) => {
-    const n = Math.abs(Number(leg && leg.score) || 0);
+  const fromFirst = score => {
+    const n = Math.abs(Number(score) || 0);
     if (!n) return 'AS';
-    const up = pov === 'a' ? Number(leg.score) > 0 : Number(leg.score) < 0;
-    return statusArrow(up ? n : -n);
+    return statusArrow(Number(score) > 0 ? n : -n);
   };
-  const tag = (presses, pov) => {
-    if (!presses.length) return '';
-    const leg = presses[presses.length - 1];
-    return '<span class="ptag">P' + pressNum(sim, leg) + ' ' + pressMark(leg, pov) + '</span>';
-  };
-  const lead = (score, done) => {
-    const n = Math.abs(score || 0);
-    const aTag = teamTag(a), bTag = teamTag(b);
-    if (!score) return 'AS';
-    if (done) return (score > 0 ? aTag : bTag) + ' ' + statusArrow(n);
-    if (score > 0) return aTag + ' ' + statusArrow(n) + ' · ' + bTag + ' ' + statusArrow(-n);
-    return bTag + ' ' + statusArrow(n) + ' · ' + aTag + ' ' + statusArrow(-n);
-  };
-  const line = (label, score, done, showThru, presses) => '<p class="b-line b-primary"><span class="b-text">' + label + ': ' + lead(score, done) + (!done && showThru && thru ? ' thru ' + thru : '') + '</span>' + (presses.length ? '<span class="b-tags">' + tag(presses, povOf(score)) + '</span>' : '') + '</p>';
+  const tags = presses => presses.map(leg => '<span class="ptag">P' + pressNum(sim, leg) + ' ' + fromFirst(leg.score) + '</span>').join('');
+  const line = (label, score, holeThru, presses) => '<p class="b-line b-primary"><span class="b-text">' + label + ': ' + fromFirst(score) + (holeThru ? ' thru ' + holeThru : '') + '</span>' + (presses.length ? '<span class="b-tags">' + tags(presses) + '</span>' : '') + '</p>';
   const p0 = bannerPresses(sim, 0);
   const p1 = bannerPresses(sim, 1);
   const onBack = segmentIndex(holeNo) >= 1;
-  const frontDone = nineCanPay(front, void0, false);
+  let frontThru = 0;
+  holesOfNine(0).forEach(h => { if (holeReady(ids, h)) frontThru += 1; });
   const rows = onBack
-    ? line('1st 9', frontPlayed ? front.score : 0, frontDone, false, p0) + line('2nd 9', backPlayed ? back.score : 0, false, true, p1)
-    : line('1st 9', frontPlayed ? front.score : 0, false, true, p0);
+    ? line('1st 9', frontPlayed ? front.score : 0, frontThru, p0) + line('2nd 9', backPlayed ? back.score : 0, thru, p1)
+    : line('1st 9', frontPlayed ? front.score : 0, thru, p0);
   const turn = bet.turnPress && !bet.turnTaken && frontPlayed && front.score ? '<p class="b-line"><span class="turnlab">Turn press</span></p>' : '';
-  return '<article class="banner" data-banner="' + esc(board.name) + '">' + rows + turn + '</article>';
+  return '<article class="banner" data-banner="' + esc(board.name) + '" data-teams="' + esc(shortMatch(board.name)) + '">' + rows + turn + '</article>';
 }
 function statusBodyHtml() {
   const boards = matchBoards();
@@ -3905,19 +3896,15 @@ function statusBodyHtml() {
       const score = played ? leg.score : 0;
       const done = seg === 0 && nineCanPay(leg, voided, false);
       const n = Math.abs(score || 0);
-      let body = 'AS';
-      if (done) body = !score ? 'AS' : (score > 0 ? aTag : bTag) + ' ' + statusArrow(n);
-      else if (score > 0) body = aTag + ' ' + statusArrow(n) + ' · ' + bTag + ' ' + statusArrow(-n);
-      else if (score < 0) body = bTag + ' ' + statusArrow(n) + ' · ' + aTag + ' ' + statusArrow(-n);
-      return (seg ? '2nd 9' : '1st 9') + ': ' + body + (!done && showThru && thru ? ' thru ' + thru : '');
+      const body = !score ? 'AS' : aTag + ' ' + statusArrow(score > 0 ? n : -n);
+      return (seg ? '2nd 9' : '1st 9') + ': ' + body + (showThru && thru ? ' thru ' + thru : '');
     };
     const lines = [say(0, !onBack)];
     if (onBack) lines.push(say(1, true));
     const pressFull = leg => {
       const n = Math.abs(Number(leg.score) || 0);
-      if (!n) return 'AS';
-      const leader = Number(leg.score) > 0 ? aTag : bTag;
-      return leader + ' ' + statusArrow(n);
+      if (!n) return aTag + ' AS';
+      return aTag + ' ' + statusArrow(Number(leg.score) > 0 ? n : -n);
     };
     const presses = orderedPresses(sim).map(l => 'P' + pressNum(sim, l) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from + ' · ' + pressFull(l));
     const bet = sim.bet || {};
@@ -3940,6 +3927,15 @@ function paintMatchStrip(boards) {
   if (!strip) return;
   const list = boards || [];
   strip.innerHTML = list.map(b => bannerCard(b)).join('');
+  const teamsRow = document.getElementById('barTeamsRow');
+  const teamsEl = document.getElementById('barTeams');
+  const showTeams = i => {
+    const cards = strip.querySelectorAll('.banner');
+    const card = cards[Math.max(0, Math.min(i, cards.length - 1))];
+    if (teamsRow) teamsRow.hidden = !cards.length;
+    if (teamsEl) teamsEl.textContent = card ? (card.getAttribute('data-teams') || '') : '';
+  };
+  showTeams(0);
   if (dots) {
     dots.hidden = list.length < 2;
     dots.innerHTML = list.map((b, i) => '<span class="bdot' + (i === 0 ? ' on' : '') + '"></span>').join('');
@@ -3950,6 +3946,7 @@ function paintMatchStrip(boards) {
         const w = strip.clientWidth || 1;
         const i = Math.round(strip.scrollLeft / w);
         dots.querySelectorAll('.bdot').forEach((d, n) => d.classList.toggle('on', n === i));
+        showTeams(i);
       }, { passive: true });
       strip.addEventListener('click', e => {
         const card = e.target.closest('.banner');
@@ -4448,7 +4445,7 @@ function holeStanding() {
       const simN = simulateMatch(name, a, b);
       const nassau = nassauStatusLines(simN, simN.bet, true, { void0: segmentVoid(matchIds, 0), void1: segmentVoid(matchIds, 1), voidAll: segmentVoid(matchIds, 0) || segmentVoid(matchIds, 1), asStand: betsAsTheyStand(name, a, b) });
       const nassauHtml = nassau.length ? '<p>' + nassau.join('<br>') + '</p>' : '';
-      return '<div class="mp-block"><p><b>' + name + '</b> 18-hole<br>' + matchIds.map(id => { const p = holePlayers.find(x => x.id === id); return id + ' ' + hcpLabel(p); }).join(' · ') + '<br>' + status + '</p>' + nineTableMp(h0) + nineTableMp(h1) + po + form + nassauHtml + junkStandingHtml(a, b, matchIds, betEarly) + '</div>';
+      return '<div class="mp-block"><p><b>' + name + '</b> 18-hole match<br>' + matchIds.map(id => { const p = holePlayers.find(x => x.id === id); return id + ' ' + hcpLabel(p); }).join(' · ') + '<br>' + status + '</p>' + nineTableMp(h0) + nineTableMp(h1) + po + form + nassauHtml + junkStandingHtml(a, b, matchIds, betEarly) + '</div>';
     }
     let score = 0, played = 0;
     let lastThru = null;
@@ -4659,7 +4656,7 @@ function settle() {
       else if (asIs && mp.score) unit = mp.score > 0 ? 1 : -1;
       mpPay = voidAll ? 0 : money(unit, stake);
       mpSaid = mpPlain(mp, a, b);
-      comps.push({ label: (a.length > 1 || b.length > 1) ? '18-hole' : '18-hole ' + mpSaid, amount: mpPay });
+      comps.push({ label: (a.length > 1 || b.length > 1) ? '18-hole match' : '18-hole match ' + mpSaid, amount: mpPay });
     }
     const owed = dollars + mpPay;
     const teamMatch = a.length > 1 && b.length > 1;
