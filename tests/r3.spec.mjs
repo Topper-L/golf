@@ -538,7 +538,7 @@ test('undo and clear hole return a score to blank', async ({ page }) => {
   await page.evaluate(() => undoScore());
   await expect(page.locator('.sline .score').first()).toHaveText('');
   await page.locator('.sline .score').first().click();
-  await page.locator('#clearHole').click();
+  await page.evaluate(() => document.getElementById('clearHole').click());
   await expect(page.locator('.sline .score').first()).toHaveText('');
   await page.evaluate(() => {
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
@@ -568,20 +568,24 @@ test('undo and clear hole return a score to blank', async ({ page }) => {
 
 test('quit round save and discard', async ({ page }) => {
   await twoPlayer(page, { junk: 0, tl: { 0: 3 }, first: 10, second: 10, overall: 10 });
+  await page.evaluate(() => showScreen('setup'));
   await page.locator('#quitRound').click();
   await expect(page.locator('#quitPanel')).toContainText('Save & quit');
   await expect(page.locator('#quitPanel')).toContainText('Discard');
   await shot(page, 'quit-choices');
   await page.locator('button[data-quit="asis"]').click();
   await page.locator('button[data-quit="apply"]').click();
+  await page.evaluate(() => showScreen('score'));
   await expect(page.locator('#scoreStop')).toContainText('as they stand');
   await page.getByRole('button', { name: 'Settle', exact: true }).click();
   let nets = await page.locator('[data-net]').evaluateAll(els => els.map(el => Number(el.getAttribute('data-net'))));
   expect(nets.some(n => n !== 0)).toBeTruthy();
   expect(Math.abs(nets.reduce((a, b) => a + b, 0))).toBeLessThan(0.02);
   await page.getByRole('button', { name: 'Score', exact: true }).click();
+  await page.evaluate(() => showScreen('setup'));
   await page.locator('#resumeRound').click();
   await expect(page.locator('#quitRound')).toBeVisible();
+  await page.evaluate(() => showScreen('setup'));
   await page.locator('#quitRound').click();
   await page.locator('button[data-quit="cancel"]').click();
   await page.locator('button[data-quit="apply"]').click();
@@ -1241,7 +1245,8 @@ test('score actions keep their size and the press list is gone', async ({ page }
     return { id: el.id, x: Math.round(r.x - parent.x), y: Math.round(r.y - parent.y), w: Math.round(r.width), h: Math.round(r.height) };
   }));
   const before = await boxes();
-  expect(before.map(b => b.id)).toEqual(['back', 'post', 'clearHole', 'toSetup', 'quitRound']);
+  expect(before.map(b => b.id)).toEqual(['shorthandToggle', 'parRest', 'openPress', 'post']);
+  expect(new Set(before.map(b => b.y)).size).toBe(1);
   await page.locator('#scoreActions').evaluate(el => {
     const y = el.getBoundingClientRect().top + window.scrollY - 80;
     window.scrollTo(0, Math.max(0, y));
@@ -1308,7 +1313,7 @@ test('banner collapses eight presses to plus five and expands in place', async (
   await expect(page.locator('.b-full')).toHaveCount(0);
 });
 
-test('score page keeps the round box below quit and the rows above the fold', async ({ page }) => {
+test('score page keeps the round box below the rows and the rows above the fold', async ({ page }) => {
   const fit = () => page.evaluate(() => {
     window.scrollTo(0, 0);
     const junk = document.querySelector('#scores .srow:last-child .junkbtn');
@@ -1327,14 +1332,17 @@ test('score page keeps the round box below quit and the rows above the fold', as
   await twoPlayer(page, { junk: 0, first: 10, second: 10, overall: 10, screen: 'score' });
   await expect(page.locator('#scoreHint')).toBeHidden();
   await expect(page.locator('#roundDetail')).toBeVisible();
+  await expect(page.locator('header.topbar')).toBeHidden();
+  await expect(page.locator('#holeView #quitRound')).toHaveCount(0);
+  await expect(page.locator('#screen-setup #quitRound')).toHaveCount(1);
   const order = await page.evaluate(() => {
-    const quit = document.getElementById('quitRound').getBoundingClientRect().top;
     const box = document.getElementById('roundDetail').getBoundingClientRect().top;
     const scores = document.getElementById('scores').getBoundingClientRect().top;
-    return { quit, box, scores };
+    const actions = document.getElementById('scoreActions').getBoundingClientRect().top;
+    return { box, scores, actions };
   });
-  expect(order.box).toBeGreaterThan(order.quit);
-  expect(order.scores).toBeLessThan(order.quit);
+  expect(order.actions).toBeGreaterThan(order.scores);
+  expect(order.box).toBeGreaterThan(order.actions);
   const two = await fit();
   expect(two.fits).toBeTruthy();
   await shot(page, 'score-top-2');
@@ -2509,10 +2517,9 @@ test('Next hole on the last hole opens the Card', async ({ page }) => {
     drawHole();
   });
   await page.locator('#post').click();
-  await expect(page.locator('#screenTitle')).toHaveText('Score');
   await expect(page.locator('#holeTitle')).toContainText('Hole 18');
   await page.locator('#scores .score').first().click();
-  await expect(page.locator('#screenTitle')).toHaveText('Score');
+  await expect(page.locator('#holeTitle')).toBeVisible();
   await page.locator('#post').click();
   await expect(page.locator('#screenTitle')).toHaveText('Card');
   await expect(page.locator('#card')).toBeVisible();
@@ -2527,7 +2534,6 @@ test('Next hole on the last hole opens the Card', async ({ page }) => {
   });
   await expect(page.locator('#holeTitle')).toContainText('Hole 5');
   await page.locator('#post').click();
-  await expect(page.locator('#screenTitle')).toHaveText('Score');
   await expect(page.locator('#holeTitle')).toContainText('Hole 6');
   await page.evaluate(() => { holeNo = 3; drawHole(); });
   await expect(page.locator('#holeTitle')).toContainText('Hole 4');
@@ -2717,6 +2723,24 @@ test('Setup buttons, start hole, and the scoring row', async ({ page }) => {
     drawHole();
     showScreen('setup');
   });
+  const even = await page.locator('#bets .matchcard').first().evaluate(card => {
+    const width = els => {
+      const rows = new Map();
+      els.forEach(el => {
+        const r = el.getBoundingClientRect();
+        const key = Math.round(r.top);
+        if (!rows.has(key)) rows.set(key, []);
+        rows.get(key).push(Math.round(r.width));
+      });
+      return [...rows.values()].every(ws => ws.length && Math.max(...ws) - Math.min(...ws) <= 1);
+    };
+    return {
+      bets: width([...card.querySelectorAll('.brow .b')]),
+      tools: width([...card.querySelectorAll('.matchtools > *')])
+    };
+  });
+  expect(even.bets).toBeTruthy();
+  expect(even.tools).toBeTruthy();
   await page.evaluate(() => { window.confirm = () => { window.__clearAsked = true; return false; }; });
   await page.locator('#clearAll').click();
   await expect(page.locator('#clearAll')).toHaveText('Clear all scores? Tap again');
@@ -2991,15 +3015,16 @@ test('manual press starts from the hole that is down, then Undo, Drop, and Add',
   await expect(page.locator('#scoreStatus')).toContainText('1 up vs');
   await expect(page.locator('#scoreStatus .dn')).toContainText('1 dn');
   expect(await page.locator('#scoreStatus .dn').evaluate(el => getComputedStyle(el).color)).toBe('rgb(255, 90, 90)');
+  await page.locator('#openPress').click();
   const press = page.locator('#presses button[data-press-toggle]');
-  await expect(press).toHaveText('Press Off');
+  await expect(press).toContainText('press');
   await expect(press).not.toContainText('(M)');
   expect(await press.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   await page.locator('#scoreStatus').scrollIntoViewIfNeeded();
   await shot(page, 'v39-score-press');
   await press.tap();
   expect(await page.evaluate(() => amounts['AB vs CD'].offers.some(o => o.from === 2 && o.status === 'yes'))).toBe(true);
-  await expect(press).toHaveText('Press On');
+  await expect(press).toHaveClass(/\bon\b/);
   await expect(press).toHaveClass(/\bon\b/);
   await expect(page.locator('#presses button[data-press-undo]')).toHaveCount(0);
   await expect(page.locator('.ptag').first()).toHaveText('P1');
@@ -3008,7 +3033,7 @@ test('manual press starts from the hole that is down, then Undo, Drop, and Add',
   await shot(page, 'v39-press-on');
   await press.tap();
   expect(await page.evaluate(() => (amounts['AB vs CD'].offers || []).length)).toBe(0);
-  await expect(press).toHaveText('Press Off');
+  await expect(press).not.toHaveClass(/\bon\b/);
   await press.tap();
   await page.evaluate(() => { showScreen('standing'); });
   await expect(page.locator('#cardStanding')).toContainText('P1 (M) hole 2');
@@ -3078,7 +3103,8 @@ test('turn press raises the 2nd 9 and the 2nd 9 junk, and all square pays nothin
   await page.locator('#settle').scrollIntoViewIfNeeded();
   await shot(page, 'v39-turn-settle');
   await page.evaluate(() => { amounts['AB vs CD'].turnTaken = false; holeNo = 9; showScreen('score'); drawHole(); });
-  await expect(page.locator('#presses button[data-turn-go]')).toHaveText('Press Off');
+  await page.locator('#openPress').click();
+  await expect(page.locator('#presses button[data-turn-go]')).toContainText('press');
   await expect(page.locator('#scoreStatus .turnlab')).toHaveText('Turn press');
   await expect(page.locator('#scoreStatus')).toContainText('dn');
   const banner = await page.locator('#scoreStatus').innerText();
@@ -3086,7 +3112,7 @@ test('turn press raises the 2nd 9 and the 2nd 9 junk, and all square pays nothin
   await page.locator('#presses').scrollIntoViewIfNeeded();
   await shot(page, 'v39-turn-offer');
   await page.evaluate(() => { swallowGhost = false; document.querySelector('#presses button[data-turn-go]').click(); });
-  await expect(page.locator('#presses button[data-turn-go]')).toHaveText('Press On');
+  await expect(page.locator('#presses button[data-turn-go]')).toHaveClass(/\bon\b/);
   await shot(page, 'v39-turn-on');
   const square = await play(true);
   expect(square.roll.AB).toBe(22);
@@ -3245,46 +3271,43 @@ test('v39 review screens', async ({ page }) => {
   await page.evaluate(() => {
     const pars = courses['Wood Ranch'].par.slice();
     currentCourse = 'Wood Ranch';
-    players = [
-      { name: 'Alex', initials: 'AB', tee: 'Blue', hcp: '0', box: false },
-      { name: 'Chris', initials: 'CD', tee: 'Blue', hcp: '0', box: false }
-    ];
+    const ids = ['TL', 'GS', 'LB', 'AM', 'SC'];
+    players = ids.map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
     draw();
-    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
-    holeScores = [pars.slice(), pars.slice()];
-    holeScores[0][0] = 4;
-    holeScores[1][0] = 6;
-    for (let h = 1; h < 18; h++) { holeScores[0][h] = null; holeScores[1][h] = null; }
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
+    holeScores = holePlayers.map(() => pars.map(() => null));
+    holeScores[0][0] = 4; holeScores[1][0] = 6; holeScores[2][0] = 5; holeScores[3][0] = 5; holeScores[4][0] = 5;
     holeMarks = holePlayers.map(() => freshMarks());
-    amounts = { 'AB vs CD': { on: true, first: 5, second: 5, overall: 5, press: 5, pressFront: 5, pressBack: 5, pressDown: 2, autoPress: false, pressMode: 'manual', player: { AB: 0, CD: 0 }, offers: [{ from: 2, by: 'b', status: 'yes' }], manual: [] } };
+    holeMarks[2][1] = Object.assign(blankMark(), { sandy: 1 });
+    const stake = {};
+    ids.forEach(id => { stake[id] = 0; });
+    const manual = { on: true, first: 5, second: 5, overall: 5, press: 5, pressFront: 5, pressBack: 5, pressDown: 2, autoPress: false, pressMode: 'manual', player: stake, offers: [], manual: [] };
+    const auto = Object.assign({}, manual, { autoPress: true, pressMode: 'auto', pressDown: 1, offers: [] });
+    amounts = {
+      'Box (LB+AM) vs TL+GS': Object.assign({}, manual, { offers: [{ from: 2, by: 'a', status: 'yes' }] }),
+      'Box (LB+AM) vs GS+SC': Object.assign({}, manual),
+      'Box (LB+AM) vs TL+SC': auto
+    };
     roundStop = null; holeNo = 1; startAt = 0; playedThru = 0; ninesPlayed = null;
     syncPlayedNines(); showScreen('score'); drawHole();
   });
-  await shot(page, 'v39-bar-front');
-  await page.evaluate(() => { document.querySelector('#presses button[data-press-toggle]').click(); });
-  await shot(page, 'v39-press-off');
+  await shot(page, 'v39-score-five');
+  await page.locator('#openPress').click();
+  await expect(page.locator('#pressSheetTitle')).toHaveText('1st 9 Presses');
+  await expect(page.locator('#presses')).toContainText('1P (M)');
+  await expect(page.locator('#presses')).toContainText('(A)');
+  await shot(page, 'v39-press-popup');
+  await page.evaluate(() => { pressSheetOpen = false; document.getElementById('pressSheet').hidden = true; });
   await page.evaluate(() => {
     const pars = courses['Wood Ranch'].par.slice();
-    for (let h = 0; h < 12; h++) { holeScores[0][h] = pars[h]; holeScores[1][h] = pars[h]; }
-    holeScores[1][0] = pars[0] + 1;
-    holeScores[0][10] = pars[10] - 1;
-    holeNo = 11;
-    playedThru = 11;
-    drawHole();
+    for (let h = 0; h < 12; h++) holePlayers.forEach((p, i) => { holeScores[i][h] = pars[h]; });
+    holeScores[2][0] = pars[0] + 1;
+    holeNo = 11; playedThru = 11; drawHole();
   });
   await shot(page, 'v39-bar-back');
-  await page.locator('#shorthandToggle').click();
-  await page.locator('#shorthandInput').fill('A five C four');
-  await shot(page, 'v39-voice');
-  await page.evaluate(() => {
-    holeMarks[1][11].sandy = 1;
-    junkTypes.sandy.on = true;
-    drawHole();
-  });
-  await page.locator('.junkbtn').nth(1).scrollIntoViewIfNeeded();
-  await shot(page, 'v39-more-badge');
-  await page.evaluate(() => { showScreen('standing'); });
-  await shot(page, 'v39-match');
+  await page.evaluate(() => showScreen('setup'));
+  await page.locator('.setup-go').scrollIntoViewIfNeeded();
+  await shot(page, 'v39-setup-home');
   await page.evaluate(() => {
     const pars = courses['Wood Ranch'].par.slice();
     const ids = ['TL', 'GS', 'LB', 'AM', 'SC'];
