@@ -201,7 +201,8 @@ try {
   #scoreStatus .b-text { min-width:0; overflow:hidden; text-overflow:ellipsis; }
   #scoreStatus .b-tags { flex:none; margin-left:auto; }
   #scoreStatus .dn { color:#ff5a5a; }
-  #scoreStatus .ptag { display:inline-block; margin-left:4px; padding:0 5px; border-radius:7px; background:#fff; color:#1c2b22; font-size:11px; line-height:16px; font-weight:800; vertical-align:1px; }
+  #scoreStatus .ptag { display:inline-block; margin-left:4px; padding:0 5px; border-radius:7px; background:#fff; color:#1c2b22; font-size:11px; line-height:16px; font-weight:800; vertical-align:1px; white-space:nowrap; }
+  #scoreStatus .ptag .dn { color:#ff5a5a; }
   #scoreStatus .b-full { margin-top:4px; padding-top:4px; border-top:1px solid rgba(255,255,255,.28); font-size:12px; font-weight:650; }
   #scoreStatus .turnlab { display:inline-block; margin-top:2px; }
   .score-history button { flex:0 0 auto; min-width:64px; min-height:44px; }
@@ -375,7 +376,7 @@ try {
   button.round-open .r2 { display:block; margin-top:2px; color:#5e6f64; font-weight:600; }
   button.round-name { display:block; width:100%; text-align:left; font-weight:750; font-size:var(--lead); background:transparent; border-color:transparent; padding:2px 0; white-space:normal; }
   .round-name-input { width:100%; box-sizing:border-box; font:inherit; font-weight:750; }
-  .autosave-note { margin:8px 0 0; color:#9aa89e; font-size:12px; font-weight:500; line-height:1.3; }
+  .autosave-note, #screen-gate .autosave-note { margin:8px 0 0; color:#9aa89e; font-size:12px; font-weight:500; line-height:1.3; }
   #saveNote:empty { display:none; }
   #saveNote.banner { display:block; background:#fff4e5; color:#8a5a00; border:1px solid #e0a84a; border-radius:8px; padding:8px 10px; font-weight:700; }
   .grid .tee { display:block; font-size:8px; font-weight:800; letter-spacing:-0.08em; line-height:1; text-align:center; overflow:hidden; }
@@ -455,7 +456,8 @@ try {
   #startHole { border:2px solid #1f6b45; color:#1f6b45; font-weight:800; background:#fff; }
   .setup-go { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0 0; }
   .setup-go button { box-sizing:border-box; width:100%; height:44px; min-height:44px; margin:0; }
-  .setup-go #quitRound, .setup-go #resumeRound { grid-column:1 / -1; }
+  .home-quit { margin:8px 0 0; }
+  .home-quit button { width:100%; height:44px; min-height:44px; }
   .setup-go #clearAll { color:#b42318; border-color:#b42318; background:#fff; font-size:12px; line-height:1.15; padding:4px 6px; }
   .setup-go #clearAll.armed { background:#b42318; color:#fff; border-color:#b42318; }
   .round-name-row { display:flex; align-items:flex-start; gap:8px; }
@@ -502,7 +504,7 @@ try {
   .brow .bv.chg { color:#1f6b45; }
   .matchtools { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:8px; align-items:stretch; margin-top:8px; }
   .matchtools > * { grid-column:span 2; min-width:0; }
-  .matchtools > :nth-child(n+4):nth-child(-n+5) { grid-column:span 3; }
+  .matchtools > :nth-child(n+4):nth-child(-n+5) { grid-column:span 3; margin-top:8px; margin-bottom:8px; }
   .matchtools button, .matchtools select { width:100%; box-sizing:border-box; min-height:44px; height:44px; }
   .sheet-card .flab { display:block; margin:8px 0 4px; }
   .sheet-card input[type="text"], .sheet-card textarea { width:100%; box-sizing:border-box; min-height:44px; font:inherit; font-weight:650; }
@@ -601,6 +603,7 @@ try {
       <h2>Resume</h2>
       <p id="gateRound">No round in progress.</p>
       <p><button type="button" id="resume" class="choice" disabled>Resume</button></p>
+      <p class="home-quit"><button type="button" id="quitRound">Quit round</button><button type="button" id="resumeRound" hidden>Resume round</button></p>
     </div>
     <div class="card">
       <h2>New round</h2>
@@ -609,6 +612,7 @@ try {
     </div>
     <div class="card">
       <h2>Saved rounds</h2>
+      <p class="autosave-note">Rounds save automatically.</p>
       <div id="runningMoney"></div>
       <div id="yearTotals"></div>
       <input id="roundSearch" type="search" placeholder="Search rounds" autocomplete="off" hidden>
@@ -619,7 +623,7 @@ try {
         <p>Clear money history? Scores, players, courses, and Betting Setups stay. Running totals start over.</p>
         <p><button type="button" id="clearMoneyYes">Clear money</button> <button type="button" id="clearMoneyNo">Cancel</button></p>
       </div>
-      <p><button type="button" id="exportRound" tabindex="-1">Export current</button> <label class="file"><input type="file" id="importRound" accept="application/json"> Import file</label></p>
+      <p><label class="file"><input type="file" id="importRound" accept="application/json"> Import file</label></p>
     </div>
     <p id="appVersion" class="app-version"></p>
   </section>
@@ -701,7 +705,7 @@ try {
     <div id="betSetupPanel"></div>
     <div id="bets"></div>
     <div class="start-row"><span class="start-lab">Start on</span><span class="start-ctrl"><button type="button" id="startPrev" tabindex="-1" aria-label="Previous start hole">−</button> <button type="button" id="startHole" tabindex="-1">1</button> <button type="button" id="startNext" tabindex="-1" aria-label="Next start hole">+</button></span><span class="start-lab">Date</span><input type="date" id="roundDate"></div>
-    <div class="setup-go"><button type="button" id="save" class="primary" tabindex="-1">Start scoring</button> <button type="button" id="clearAll" tabindex="-1">Clear all scores</button> <button type="button" id="quitRound">Quit round</button> <button type="button" id="resumeRound" hidden>Resume round</button></div>
+    <div class="setup-go"><button type="button" id="save" class="primary" tabindex="-1">Start scoring</button> <button type="button" id="clearAll" tabindex="-1">Clear all scores</button></div>
     <p id="saveNote"></p>
   </div>
   </section>
@@ -723,12 +727,6 @@ try {
     <div id="shorthand" class="shorthand"><div id="shorthandBox" hidden><input id="shorthandInput" type="text" inputmode="text" autocomplete="off" aria-label="Scores in words" placeholder="A 5 B 4 C 6 D 5"><p id="shorthandPreview"></p><button type="button" id="shorthandApply" class="primary">Apply</button></div></div>
     <div class="score-controls" id="scoreActions"><button type="button" id="shorthandToggle">Voice</button><button type="button" id="parRest">All Pars</button><button type="button" id="openPress">Press<span id="pressChip" class="jbadge" hidden></span></button><button type="button" id="post" class="primary">Next hole</button><button type="button" id="clearHole" hidden>Clear hole</button></div>
     <p id="scoreStop" class="stop-note" hidden></p>
-    <div class="card" id="roundDetail">
-      <div class="round-name-row"><button type="button" id="roundName" class="round-name"></button><button type="button" id="roundRename" class="round-pencil" aria-label="Rename round">✎</button></div>
-      <p id="roundSub" class="round-sub"></p>
-      <p><button type="button" id="deleteRound">Delete</button> <button type="button" id="exportThis">Export</button></p>
-    </div>
-    <p class="autosave-note">Rounds save automatically.</p>
     </div>
   </section>
   <section id="screen-card" class="screen">
@@ -3787,7 +3785,20 @@ function bannerCard(board) {
   const frontPlayed = !!(front && front.played) && !void0;
   const backPlayed = !!(back && back.played) && !segmentVoid(ids, 1);
   const thru = thruCount(ids);
-  const tags = presses => presses.map(l => '<span class="ptag">P' + pressNum(sim, l) + '</span>').join('');
+  const povOf = score => score < 0 ? 'b' : 'a';
+  const pressPlain = (leg, pov) => {
+    const n = Math.abs(Number(leg && leg.score) || 0);
+    if (!n) return 'AS';
+    const up = pov === 'a' ? Number(leg.score) > 0 : Number(leg.score) < 0;
+    return up ? (n + ' up') : (n + ' dn');
+  };
+  const tag = (presses, pov) => {
+    if (!presses.length) return '';
+    const leg = presses[presses.length - 1];
+    const plain = pressPlain(leg, pov);
+    const shown = / dn$/.test(plain) ? '<span class="dn">' + plain + '</span>' : plain;
+    return '<span class="ptag">P' + pressNum(sim, leg) + ' ' + shown + '</span>';
+  };
   const lead = (score, done) => {
     const n = Math.abs(score || 0);
     const aTag = teamTag(a), bTag = teamTag(b);
@@ -3796,7 +3807,7 @@ function bannerCard(board) {
     if (score > 0) return aTag + ' ' + n + ' up · ' + bTag + ' <span class="dn">' + n + ' dn</span>';
     return bTag + ' ' + n + ' up · ' + aTag + ' <span class="dn">' + n + ' dn</span>';
   };
-  const line = (label, score, done, showThru, presses) => '<p class="b-line b-primary"><span class="b-text">' + label + ': ' + lead(score, done) + (showThru && thru ? ' thru ' + thru : '') + '</span>' + (presses.length ? '<span class="b-tags">' + tags(presses) + '</span>' : '') + '</p>';
+  const line = (label, score, done, showThru, presses) => '<p class="b-line b-primary"><span class="b-text">' + label + ': ' + lead(score, done) + (showThru && thru ? ' thru ' + thru : '') + '</span>' + (presses.length ? '<span class="b-tags">' + tag(presses, povOf(score)) + '</span>' : '') + '</p>';
   const p0 = bannerPresses(sim, 0);
   const p1 = bannerPresses(sim, 1);
   const onBack = segmentIndex(holeNo) >= 1;
@@ -3833,7 +3844,19 @@ function statusBodyHtml() {
     };
     const lines = [say(0, !onBack)];
     if (onBack) lines.push(say(1, true));
-    const presses = orderedPresses(sim).map(l => 'P' + pressNum(sim, l) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from);
+    const nineScore = seg => {
+      const leg = legOf(seg);
+      const voided = segmentVoid(ids, seg);
+      return leg && leg.played && !voided ? leg.score : 0;
+    };
+    const pov = (onBack ? nineScore(1) : nineScore(0)) < 0 ? 'b' : 'a';
+    const pressPlain = leg => {
+      const n = Math.abs(Number(leg.score) || 0);
+      if (!n) return 'AS';
+      const up = pov === 'a' ? Number(leg.score) > 0 : Number(leg.score) < 0;
+      return up ? (n + ' up') : ('<span class="dn">' + n + ' dn</span>');
+    };
+    const presses = orderedPresses(sim).map(l => 'P' + pressNum(sim, l) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from + ' · ' + pressPlain(l));
     const bet = sim.bet || {};
     const turn = bet.turnPress && !bet.turnTaken ? '<p>Turn press</p>' : '';
     return '<div class="sstand"><b>' + esc(shortMatch(board.name)) + '</b><p>' + lines.join('<br>') + '</p>' + (presses.length ? '<p>' + presses.join('<br>') + '</p>' : '<p>No presses</p>') + turn + '</div>';
@@ -5961,11 +5984,9 @@ function drawSaved() {
   paintYearTotals();
   if (!el) return;
   const list = roundArchive();
-  const liveId = roundId || '';
   const items = [];
   list.forEach((r, i) => {
     if (!r) return;
-    if (r.auto && liveId && r.id === liveId && !copyRoundStop(r.roundStop)) return;
     items.push({ r: r, i: i });
   });
   items.sort((a, b) => String(b.r.when || '').localeCompare(String(a.r.when || '')) || (a.i - b.i));
@@ -6047,17 +6068,7 @@ document.getElementById('savedList').onclick = e => {
   if (exp) {
     const r = list[Number(exp.dataset.export)];
     if (!r) return;
-    const abbr = (r.course && courses[r.course]) ? courses[r.course].abbr : 'golf';
-    const name = abbr + '-' + (r.when || '').slice(0, 10) + '.json';
-    const blob = new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' });
-    if (navigator.share && navigator.canShare && navigator.canShare({ files: [new File([blob], name)] })) {
-      navigator.share({ files: [new File([blob], name)], title: name }).catch(() => {});
-    } else {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = name;
-      a.click();
-    }
+    exportRoundFile(roundId && r.id === roundId ? snapshot(true) : r);
     return;
   }
   if (open) {
@@ -6156,10 +6167,12 @@ function beginRoundRename() {
   input.onblur = finish;
   input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } };
 }
-document.getElementById('roundName').onclick = beginRoundRename;
+const roundNameBtn = document.getElementById('roundName');
+if (roundNameBtn) roundNameBtn.onclick = beginRoundRename;
 const roundRenameBtn = document.getElementById('roundRename');
 if (roundRenameBtn) roundRenameBtn.onclick = beginRoundRename;
-document.getElementById('deleteRound').onclick = () => {
+const deleteRoundBtn = document.getElementById('deleteRound');
+if (deleteRoundBtn) deleteRoundBtn.onclick = () => {
   const label = (document.getElementById('roundName') && document.getElementById('roundName').textContent) || 'this round';
   if (!window.confirm('Delete ' + label + ' from Saved rounds?')) return;
   const list = roundArchive();
@@ -6182,8 +6195,6 @@ document.getElementById('deleteRound').onclick = () => {
   drawSaved();
   showScreen('gate');
 };
-document.getElementById('exportThis').onclick = () => exportRoundFile(snapshot(false));
-document.getElementById('exportRound').onclick = () => exportRoundFile(snapshot(false));
 document.getElementById('importRound').onchange = e => {
   const file = e.target.files[0];
   if (!file) return;
@@ -6668,7 +6679,7 @@ function paintQuit() {
   const phrase = roundStop ? stopPhrase(roundStop) : '';
   if (scoreNote) { scoreNote.textContent = phrase; scoreNote.hidden = !phrase; }
   if (cardNote) { cardNote.textContent = phrase; cardNote.hidden = !phrase; }
-  if (quitBtn) quitBtn.hidden = !!roundStop;
+  if (quitBtn) quitBtn.hidden = !!roundStop || !holePlayers.length;
   if (resumeBtn) resumeBtn.hidden = !roundStop;
   if (!panel) return;
   if (!quitChoice || roundStop) { panel.hidden = true; panel.innerHTML = ''; return; }
