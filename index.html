@@ -69,7 +69,6 @@ try {
   #card col.hgap, #paperCard table.scorecard col.hgap { width:4px; }
   #card col.cpar, #paperCard table.scorecard col.cpar { width:2em; }
   #card col.cplayer, #paperCard table.scorecard col.cplayer { width:auto; }
-  #card td.low, #card tr:nth-child(even) td.low, #card tr.current td.low { background:#e7f6ee; }
   #card col.cgap, #paperCard table.scorecard col.cgap { width:0; }
   #card col.mmatch, #paperCard table.scorecard col.mmatch { width:58px; }
   #card table.scorecard td, #card table.scorecard th { padding:3px 0; }
@@ -140,8 +139,9 @@ try {
   .view-note { margin:0 0 8px; font-size:var(--text); }
   #matchPick { position:relative; z-index:8; display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin:0 0 8px; max-width:100%; }
   #matchPick[hidden] { display:none; }
-  #matchPick .pickrow { display:flex; flex-wrap:wrap; gap:6px; max-width:100%; }
-  #matchPick button { box-sizing:border-box; flex:0 1 auto; max-width:100%; min-height:36px; padding:4px 8px; font-size:var(--text); font-weight:700; line-height:1.15; white-space:normal; text-align:center; }
+  #matchPick .pickrow { display:flex; flex-wrap:wrap; align-items:center; gap:4px; max-width:100%; }
+  #matchPick .pick-ref { flex:none; font-weight:800; white-space:nowrap; padding:0 2px; font-size:var(--text); line-height:1.1; }
+  #matchPick button { box-sizing:border-box; flex:0 0 auto; max-width:100%; min-height:32px; padding:3px 6px; font-size:var(--text); font-weight:700; line-height:1.1; white-space:nowrap; text-align:center; }
   #card .stack { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; line-height:1; max-width:100%; min-height:2.55em; }
   #card .dots { display:block; height:10px; min-height:10px; line-height:10px; font-size:9px !important; letter-spacing:-0.08em; color:#1f6b45; font-weight:700; white-space:nowrap; }
   .card-matchline { margin:0 0 8px; font-weight:800; font-size:var(--lead); line-height:1.35; color:#1c2b22; }
@@ -200,13 +200,13 @@ try {
   .score-status { position:sticky; top:52px; z-index:16; display:flex; margin:0 0 6px; padding:4px 0; border-radius:8px; background:#1c2b22; color:#fff; font-weight:700; line-height:1.25; overflow-x:auto; scroll-snap-type:x mandatory; }
   #scoreStatus .banner { flex:0 0 100%; scroll-snap-align:start; background:transparent; border:0; color:#fff; border-radius:0; padding:2px 10px; min-height:0; box-shadow:none; }
   #scoreStatus .banner.up, #scoreStatus .banner.dn, #scoreStatus .banner.as { background:transparent; border-color:transparent; color:#fff; }
-  #scoreStatus .b-line, #scoreStatus .b-primary { display:flex; align-items:center; gap:6px; margin:0; color:#fff; font-size:var(--bar); font-weight:750; line-height:1.2; white-space:nowrap; }
+  #scoreStatus .b-line, #scoreStatus .b-primary { display:flex; align-items:center; gap:6px; margin:0; min-height:1.5em; color:#fff; font-size:var(--bar); font-weight:750; line-height:1.2; white-space:nowrap; }
   #scoreStatus .b-text { min-width:0; overflow:hidden; text-overflow:ellipsis; }
-  #scoreStatus .b-tags { flex:none; margin-left:auto; }
+  #scoreStatus .b-tags { display:flex; align-items:center; flex:none; margin-left:auto; }
   #scoreStatus .dn { color:#ff5a5a; }
   #scoreStatus .up { color:#7dffb0; }
-  b.up, b.dn, span.up, span.dn { display:inline-block; position:relative; top:-0.12em; line-height:1; }
-  #scoreStatus .ptag { display:inline-block; margin-left:4px; padding:0 5px; border-radius:7px; background:#fff; color:#1c2b22; font-size:11px; line-height:16px; font-weight:800; vertical-align:1px; white-space:nowrap; }
+  b.up, b.dn, span.up, span.dn { display:inline-block; position:relative; top:-0.08em; line-height:1; vertical-align:middle; }
+  #scoreStatus .ptag { display:inline-block; margin-left:4px; padding:1px 5px; border-radius:7px; background:#fff; color:#1c2b22; font-size:11px; line-height:16px; font-weight:800; white-space:nowrap; }
   #scoreStatus .ptag .dn { color:#c42318; }
   #scoreStatus .ptag .up { color:#0d7a32; }
   #scoreStatus .b-full { margin-top:4px; padding-top:4px; border-top:1px solid rgba(255,255,255,.28); font-size:12px; font-weight:650; }
@@ -822,7 +822,7 @@ try {
 </div>
 <div id="quitPanel" class="quit-panel" hidden></div>
 <script>
-const APP_VERSION = 'golf-v39';
+const APP_VERSION = 'golf-v40';
 const courses = {
   'Wood Ranch': {
     abbr: 'WRGC',
@@ -1130,7 +1130,7 @@ function drawBets() {
     const mpBtn = '<button type="button" tabindex="-1" data-format="' + eName + '" class="' + (a.mp18 ? 'on' : '') + '">' + (a.mp18 ? '18-hole match' : 'Nassau') + '</button>';
     const mpStake = a.mp18 ? amt('mp', Number(a.mp) || 0, '18-hole') : '';
     const junkBits = ids.map(id => '<span class="b"><span class="bl">Junk ' + esc(id) + '</span><span class="amt"><button type="button" tabindex="-1" data-nudge="-1" aria-label="Decrease junk">−</button><input data-bet="' + eName + '" data-p="' + esc(id) + '" type="text" inputmode="decimal" value="' + (a.player[id] || 0) + '" aria-label="Junk ' + esc(id) + '"><button type="button" tabindex="-1" data-nudge="1" aria-label="Increase junk">+</button></span></span>').join('');
-    return '<div class="matchcard" data-match="' + eName + '"><div class="matchhead"><span class="title">' + eName + '</span><span class="tag muted" data-match-tag hidden></span></div><p class="hint" hidden></p><p class="povline" hidden></p><div class="brow">' +
+    return '<div class="matchcard" data-match="' + eName + '"><div class="matchhead"><span class="title">' + esc(name.replace(/ vs /g, ' v ')) + '</span><span class="tag muted" data-match-tag hidden></span></div><p class="hint" hidden></p><p class="povline" hidden></p><div class="brow">' +
       amt('first', a.first, '1st 9') + amt('second', a.second, '2nd 9') + amt('overall', a.overall, 'Overall') +
       amt(pressCols[0], a[pressCols[0]], '1st 9 press') + amt(pressCols[1], a[pressCols[1]], '2nd 9 press') +
       amt('pressDown', a.pressDown, 'Down') + mpStake + '</div><div class="matchtools"><button type="button" tabindex="-1" data-bet="' + eName + '" class="' + (a.on ? 'on' : '') + '">' + (a.on ? 'On' : 'Off') +
@@ -3383,9 +3383,10 @@ function holeLow(board, h) {
   });
   return mark;
 }
-function matchSideMarks(board) {
-  if (!board) return holePlayers.map(() => '');
-  const kind = holePlayers.map(p => {
+function matchSideMarks(board, list) {
+  const players = list || holePlayers;
+  if (!board) return players.map(() => '');
+  const kind = players.map(p => {
     if (board.sides.a.indexOf(p.id) >= 0) return 'sa';
     if (board.sides.b.indexOf(p.id) >= 0) return 'sb';
     return 'dim';
@@ -3418,15 +3419,16 @@ function playoffCardHtml(boards) {
     if (!board.mp) return '';
     const rows = playoffProgress(board.name, board.sides.a, board.sides.b);
     if (!rows.length) return '';
-    const cols = '<colgroup><col class="chol"><col class="hgap"><col class="cpar">' + holePlayers.map(() => '<col class="cplayer">').join('') + '<col class="cgap"><col class="mmatch"></colgroup>';
+    const order = cardPlayerOrder();
+    const cols = '<colgroup><col class="chol"><col class="hgap"><col class="cpar">' + order.map(() => '<col class="cplayer">').join('') + '<col class="cgap"><col class="mmatch"></colgroup>';
     const flip = !!board.flip;
     const topIds = flip ? board.sides.b : board.sides.a;
     const botIds = flip ? board.sides.a : board.sides.b;
     const matchHead = '<th class="mlab">' + esc(teamTag(topIds)) + '<span class="opp">' + esc(teamTag(botIds)) + '</span></th>';
-    const head = '<tr><th class="hno" aria-label="Hole">#</th><th class="hgap"></th><th class="parh">Par</th>' + holePlayers.map(p => cardWhoHtml(p)).join('') + '<th class="cgap"></th>' + matchHead + '</tr>';
+    const head = '<tr><th class="hno" aria-label="Hole">#</th><th class="hgap"></th><th class="parh">Par</th>' + order.map(p => cardWhoHtml(p)).join('') + '<th class="cgap"></th>' + matchHead + '</tr>';
     const body = rows.map(row => {
       const par = courseData().par[row.h];
-      const scores = holePlayers.map(p => {
+      const scores = order.map(p => {
         const n = playoffShown(p.id, row.h, row.gross);
         if (n == null) return '<td></td>';
         return '<td>' + scoreShape(n, par) + '</td>';
@@ -3577,7 +3579,7 @@ function fewestPayments(roll) {
 }
 function shortMatch(name) {
   const sides = sidesOf(name);
-  return teamTag(sides.a) + ' vs ' + teamTag(sides.b);
+  return teamTag(sides.a) + ' v ' + teamTag(sides.b);
 }
 function cardMatchLabel(name) {
   const sides = sidesOf(name);
@@ -3611,6 +3613,27 @@ function playerMatches(id) {
 function row2Label(name) {
   const sides = sidesOf(name);
   return teamTag(sides.a) + ' v ' + teamTag(sides.b);
+}
+function cardPlayerOrder() {
+  const ids = holePlayers.map(p => p.id);
+  const seen = {};
+  const out = [];
+  const push = id => {
+    if (!id || seen[id]) return;
+    const i = ids.indexOf(id);
+    if (i < 0) return;
+    seen[id] = true;
+    out.push(holePlayers[i]);
+  };
+  if (cardMatchName) {
+    const pair = sidesOf(cardMatchName);
+    pair.a.concat(pair.b).forEach(push);
+  } else {
+    const box = holePlayers.filter(p => p.box).map(p => p.id);
+    if (box.length === 2) box.forEach(push);
+  }
+  ids.forEach(push);
+  return out;
 }
 function cardSideFlip(board) {
   if (!board || cardPick === 'all' || cardPick === 'box' || !cardPick) return false;
@@ -3649,6 +3672,13 @@ function resolveCardPick() {
 function pickButton(attrs, label, on) {
   return '<button type="button" ' + attrs + ' class="' + (on ? 'on' : '') + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(label) + '</button>';
 }
+function refPairLabel() {
+  const box = holePlayers.filter(p => p.box).map(p => p.id);
+  if (box.length === 2) return teamTag(box);
+  const live = activeTeamNames().concat(activeSideNames());
+  if (!live.length) return '';
+  try { return teamTag(sidesOf(live[0]).a); } catch (e) { return ''; }
+}
 function paintMatchPick() {
   const el = document.getElementById('matchPick');
   if (!el) return;
@@ -3659,8 +3689,17 @@ function paintMatchPick() {
   el.hidden = false;
   const live = teams.concat(sides);
   const allOn = !cardMatchName;
-  const buttons = [pickButton('data-pick="all"', 'All', allOn)].concat(live.map(name => pickButton('data-match="' + esc(name) + '"', row2Label(name), name === cardMatchName)));
-  el.innerHTML = '<div class="pickrow pick-opponents">' + buttons.join('') + '</div>';
+  const ref = refPairLabel();
+  const buttons = [pickButton('data-pick="all"', 'All', allOn)];
+  const refHtml = ref ? '<span class="pick-ref">' + esc(ref) + '</span>' : '';
+  const opp = live.map(name => {
+    const pair = sidesOf(name);
+    const a = teamTag(pair.a);
+    const b = teamTag(pair.b);
+    const label = a === ref ? 'v ' + b : a + ' v ' + b;
+    return pickButton('data-match="' + esc(name) + '"', label, name === cardMatchName);
+  });
+  el.innerHTML = '<div class="pickrow pick-opponents">' + buttons.join('') + refHtml + opp.join('') + '</div>';
 }
 function activeMatchNames() {
   let names = [];
@@ -4197,7 +4236,7 @@ function paintCardView() {
     btn.setAttribute('aria-pressed', net ? 'true' : 'false');
     btn.setAttribute('aria-label', net ? 'Showing net scores' : 'Showing gross scores');
   }
-  if (note) note.textContent = net ? 'Net vs the course. Each score minus that player’s full course handicap on the hole.' : 'Gross scores';
+  if (note) note.textContent = net ? 'Net against the course. Each score minus that player’s full course handicap on the hole.' : 'Gross scores';
 }
 function setCardView(next) {
   cardView = next === 'net' ? 'net' : 'gross';
@@ -4349,8 +4388,17 @@ function nassauStatusLines(sim, bet, html, info) {
 function orderedPresses(sim) {
   return ((sim && sim.legs) || []).filter(l => l.kind === 'press').slice().sort((a, b) => a.from - b.from || a.seg - b.seg || ((a.manual ? 1 : 0) - (b.manual ? 1 : 0)));
 }
+function pressGroup(leg) {
+  const holes = (leg && leg.holes) || [];
+  const segs = {};
+  holes.forEach(h => { segs[segmentIndex(h)] = 1; });
+  if (Object.keys(segs).length > 1) return 'all';
+  return 's' + (leg && leg.seg != null ? leg.seg : 0);
+}
 function pressNum(sim, leg) {
-  const i = orderedPresses(sim).indexOf(leg);
+  const group = pressGroup(leg);
+  const list = orderedPresses(sim).filter(l => pressGroup(l) === group);
+  const i = list.indexOf(leg);
   return i < 0 ? 1 : i + 1;
 }
 function cellWords(n) {
@@ -4564,7 +4612,7 @@ function settle() {
     const b = isBox ? String(name.split(' vs ')[1] || '').split('+').map(s => s.trim().toUpperCase()) : [String(parts[1] || '').trim().toUpperCase()];
     const teamMatchEarly = a.length > 1 && b.length > 1;
     if (roundStop && roundStop.mode === 'cancel') {
-      return { name: name, html: '<p>' + esc(name) + ' cancelled.</p>', owed: 0, a: a, b: b, teamMatch: teamMatchEarly };
+      return { name: name, html: '<p>' + esc(shortMatch(name)) + ' cancelled.</p>', owed: 0, a: a, b: b, teamMatch: teamMatchEarly };
     }
     const sim = simulateMatch(name, a, b);
     const bet = sim.bet;
@@ -4661,7 +4709,7 @@ function settle() {
     const owed = dollars + mpPay;
     const teamMatch = a.length > 1 && b.length > 1;
     if (!comps.length) {
-      let html = '<p><b>' + name + '</b> even.</p>';
+      let html = '<p><b>' + esc(shortMatch(name)) + '</b> even.</p>';
       const team = teamResultLine(name, a, b, bet);
       if (team) html += '<p class="teamline">' + esc(team) + '</p>';
       return { name: name, html: html, owed: 0, a: a, b: b, teamMatch: teamMatch };
@@ -4797,9 +4845,9 @@ function standHtml(name) {
   const a = teamTag(info.sides.a);
   const b = teamTag(info.sides.b);
   const n = Math.abs(info.score);
-  if (!info.score) return esc(a) + ' vs ' + esc(b) + ' AS';
-  if (info.score > 0) return esc(a) + ' ' + n + ' up vs ' + esc(b) + ' <span class="dn">' + n + ' dn</span>';
-  return esc(b) + ' ' + n + ' up vs ' + esc(a) + ' <span class="dn">' + n + ' dn</span>';
+  if (!info.score) return esc(a) + ' v ' + esc(b) + ' AS';
+  if (info.score > 0) return esc(a) + ' ' + n + ' up v ' + esc(b) + ' <span class="dn">' + n + ' dn</span>';
+  return esc(b) + ' ' + n + ' up v ' + esc(a) + ' <span class="dn">' + n + ' dn</span>';
 }
 function pressPhrase(sim, seg) {
   return ((sim && sim.legs) || []).filter(l => l.kind === 'press' && (seg == null || l.seg === seg)).map(l => 'P' + pressNum(sim, l) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from).join(' · ');
@@ -5200,37 +5248,39 @@ function drawHole() {
     lineEl.innerHTML = line;
     lineEl.hidden = !line;
   }
-  const colgroup = '<colgroup><col class="chol"><col class="hgap"><col class="cpar">' + holePlayers.map(() => '<col class="cplayer">').join('') + '</colgroup>';
+  const order = cardPlayerOrder();
+  const playerIndex = p => holePlayers.findIndex(x => x.id === p.id);
+  const colgroup = '<colgroup><col class="chol"><col class="hgap"><col class="cpar">' + order.map(() => '<col class="cplayer">').join('') + '</colgroup>';
   const strokeN = (p, h) => {
     if (!column.length) return courseStrokeCount(p, h);
     return matchStrokeCount(p, h, column[0].sides.a.concat(column[0].sides.b));
   };
-  const sideMarks = matchSideMarks(column[0]);
+  const sideMarks = matchSideMarks(column[0], order);
   const sideTable = (holes, label) => {
-    const head = '<tr><th class="hno" aria-label="Hole">#</th><th class="hgap"></th><th class="parh">Par</th>' + holePlayers.map((p, i) => { const box = sideBox(sideMarks[i], 't'); return cardWhoHtml(p, box.cls, box.style); }).join('') + '</tr>';
+    const head = '<tr><th class="hno" aria-label="Hole">#</th><th class="hgap"></th><th class="parh">Par</th>' + order.map((p, i) => { const box = sideBox(sideMarks[i], 't'); return cardWhoHtml(p, box.cls, box.style); }).join('') + '</tr>';
     const body = holes.map(h => {
       const par = courseData().par[h];
-      const cells = holePlayers.map((p, i) => {
-        const score = holeScores[i][h];
+      const cells = order.map((p, i) => {
+        const pi = playerIndex(p);
+        const score = holeScores[pi][h];
         const dots = dotHtml(strokeN(p, h));
-        const body = score == null ? '' : shape(i, h);
+        const body = score == null ? '' : shape(pi, h);
         const missing = score == null && holeLeftBehind(h);
         const box = sideBox(sideMarks[i], '');
-        const low = column[0] && holeLow(column[0], h)[p.id] ? 'low' : '';
-        const cls = [missing ? 'missing' : '', box.cls, low].filter(Boolean).join(' ');
+        const cls = [missing ? 'missing' : '', box.cls].filter(Boolean).join(' ');
         return '<td data-hole="' + h + '"' + (cls ? ' class="' + cls + '"' : '') + box.style + '><span class="stack">' + dots + body + '</span></td>';
       }).join('');
       const holeShape = '<span class="stack"><span class="dots"></span><span class="shape par">' + cardHoleLabel(h) + '</span></span>';
       const parShape = '<span class="stack"><span class="dots"></span><span class="shape par">' + par + '</span></span>';
       return '<tr data-hole="' + h + '" class="' + (h === holeNo ? 'current' : '') + '"><td class="hno" data-hole="' + h + '">' + holeShape + '</td><td class="hgap"></td><td class="par" data-hole="' + h + '">' + parShape + '</td>' + cells + '</tr>';
     }).join('');
-    const tot = holePlayers.map((p, i) => { const box = sideBox(sideMarks[i], 'b'); return totalCell(i, holes, box.cls, box.style); }).join('');
+    const tot = order.map((p, i) => { const box = sideBox(sideMarks[i], 'b'); return totalCell(playerIndex(p), holes, box.cls, box.style); }).join('');
     const parTot = holes.reduce((n, h) => n + courseData().par[h], 0);
     return '<table class="scorecard">' + colgroup + head + body + '<tr class="totrow"><td class="tot nine-lab">' + label + '</td><td class="tot hgap"></td><td class="tot">' + parTot + '</td>' + tot + '</tr></table>';
   };
   const totalRow = () => {
     const holes = playedHoles();
-    const tot = holePlayers.map((p, i) => { const box = sideBox(sideMarks[i], 'tb'); return totalCell(i, holes, box.cls, box.style); }).join('');
+    const tot = order.map((p, i) => { const box = sideBox(sideMarks[i], 'tb'); return totalCell(playerIndex(p), holes, box.cls, box.style); }).join('');
     const parTot = holes.reduce((n, h) => n + (courseData().par[h] || 0), 0);
     return '<table class="scorecard grand">' + colgroup + '<tr class="totrow grand"><td class="tot nine-lab">Tot</td><td class="tot hgap"></td><td class="tot">' + parTot + '</td>' + tot + '</tr></table>';
   };
@@ -5269,7 +5319,7 @@ function drawHole() {
     const sumPar = holes => holes.reduce((n, h) => n + (pars[h] || 0), 0);
     const parRow = '<tr><th class="lab">Par</th>' + front.map(h => '<td data-hole="' + h + '">' + pars[h] + '</td>').join('') + '<td class="sum">' + sumPar(front) + '</td>' + back.map(h => '<td data-hole="' + h + '">' + pars[h] + '</td>').join('') + '<td class="sum">' + sumPar(back) + '</td><td class="sum">' + sumPar(front.concat(back)) + '</td></tr>';
     const siRow = '<tr><th class="lab">SI</th>' + front.map(h => '<td data-hole="' + h + '">' + (siAt(defaultTee(), h) || '') + '</td>').join('') + '<td class="sum"></td>' + back.map(h => '<td data-hole="' + h + '">' + (siAt(defaultTee(), h) || '') + '</td>').join('') + '<td class="sum"></td><td class="sum"></td></tr>';
-    const who = holePlayers.map((p, i) => '<tr class="player">' + cardLabHtml(p) + front.map(h => paperCell(i, h)).join('') + '<td class="sum">' + nineSum(i, front) + '</td>' + back.map(h => paperCell(i, h)).join('') + '<td class="sum">' + nineSum(i, back) + '</td><td class="sum">' + nineSum(i, front.concat(back)) + '</td></tr>').join('');
+    const who = order.map(p => { const i = playerIndex(p); return '<tr class="player">' + cardLabHtml(p) + front.map(h => paperCell(i, h)).join('') + '<td class="sum">' + nineSum(i, front) + '</td>' + back.map(h => paperCell(i, h)).join('') + '<td class="sum">' + nineSum(i, back) + '</td><td class="sum">' + nineSum(i, front.concat(back)) + '</td></tr>'; }).join('');
     const span = 1 + front.length + 1 + back.length + 2;
     const gapRow = '<tr class="gap"><td colspan="' + span + '"></td></tr>';
     paper.innerHTML = '<table>' + head + parRow + siRow + who + gapRow + paperMatchRows(boards, front, back) + '</table>' + playoffCardHtml(boards);
