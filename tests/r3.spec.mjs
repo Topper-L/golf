@@ -3389,7 +3389,7 @@ test('v39 review screens', async ({ page }) => {
   await page.evaluate(() => { pressSheetOpen = false; document.getElementById('pressSheet').hidden = true; });
   await page.evaluate(() => {
     const pars = courses['Wood Ranch'].par.slice();
-    holePlayers.forEach((p, i) => { holeScores[i] = pars.slice(); });
+    holePlayers.forEach((p, i) => { holeScores[i] = pars.map((par, h) => h <= 11 ? par : null); });
     holeScores[2][1] = pars[1] - 1;
     holeScores[2][9] = pars[9] - 1;
     holeScores[0][10] = pars[10] - 1;
@@ -3413,7 +3413,10 @@ test('v39 review screens', async ({ page }) => {
   await expect(page.locator('#screen-gate h2', { hasText: 'Saved rounds' })).toBeVisible();
   await expect(page.locator('#savedList .round-item')).toBeVisible();
   await expect(page.locator('#savedList [data-export]')).toHaveCount(1);
-  await page.locator('h2', { hasText: 'Saved rounds' }).scrollIntoViewIfNeeded();
+  await page.locator('.round-tools').evaluate(el => {
+    const y = el.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 12;
+    window.scrollTo(0, Math.max(0, y));
+  });
   await shot(page, 'v39-home-saved');
   await page.evaluate(() => {
     const pars = courses['Wood Ranch'].par.slice();
