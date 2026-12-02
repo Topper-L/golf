@@ -456,7 +456,7 @@ test('banner colors for up, down, and all square', async ({ page }) => {
   await twoPlayer(page, { tl: { 0: 3 }, ns: { 0: 5 }, junk: 0, first: 10, second: 0, overall: 0 });
   await expect(page.locator('.b-primary').first()).toContainText('▲1');
   await expect(page.locator('.b-primary').first()).toContainText(/thru/i);
-  await expect(page.locator('#barTeams')).toHaveText('TL vs NS');
+  await expect(page.locator('#barTeams')).toHaveText('TL v NS');
   await shot(page, 'banner-up');
   await shot(page, 'match-arrows');
   await twoPlayer(page, { tl: { 0: 6 }, ns: { 0: 4 }, junk: 0, first: 10, second: 0, overall: 0 });
@@ -2278,7 +2278,7 @@ test('only a tapped team match is charged after a Goldberg setup', async ({ page
   expect(emptyPills.length).toBeGreaterThan(0);
   expect(emptyPills.every(n => n === 0)).toBe(true);
   const team = 'Box (TL+WT) vs GS+LB';
-  await page.locator('.matchcard').filter({ hasText: team }).locator('button[data-bet]').click();
+  await page.locator('.matchcard').filter({ hasText: team.replace(' vs ', ' v ') }).locator('button[data-bet]').click();
   await expect(page.locator('.matchcard[data-match="TL vs WT"] button[data-bet]')).toHaveText('Off');
   await page.locator('.matchcard').first().evaluate(el => {
     const y = el.getBoundingClientRect().top + window.scrollY - 64;
@@ -2914,7 +2914,8 @@ test('Card picker outlines each side and grays the rest', async ({ page }) => {
   await expect(page.locator('#matchPick button[data-match="TL vs GS"]')).toHaveClass(/on/);
   const picked = await page.locator('#matchPick button[data-match="TL vs GS"]').evaluate(el => getComputedStyle(el).backgroundColor);
   expect(picked).toBe('rgb(31, 107, 69)');
-  await expect(page.locator('#matchPick')).toContainText('TL v GS');
+  await expect(page.locator('#matchPick .pick-ref')).toHaveText('TL');
+  await expect(page.locator('#matchPick button[data-match="TL vs GS"]')).toHaveText('v GS');
   expect(await page.evaluate(() => cardMatchName)).toBe('TL vs GS');
   const cols = await page.locator('#card table.scorecard').first().locator('th.who').evaluateAll(els => els.map(el => ({
     id: el.textContent.trim().slice(0, 2),
@@ -3018,7 +3019,7 @@ test('Home shows the app version from the same string as the cache', async ({ pa
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const cache = (sw.match(/const CACHE = '([^']+)'/) || [])[1];
   const app = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
-  expect(cache).toBe('golf-v39');
+  expect(cache).toBe('golf-v40');
   expect(app).toBe(cache);
   await page.evaluate(() => showScreen('gate'));
   const line = page.locator('#appVersion');
@@ -3221,7 +3222,10 @@ test('Card match buttons use both sides of the pairing', async ({ page }) => {
     drawHole();
   });
   const labels = await page.locator('#matchPick .pick-opponents button').allInnerTexts();
-  expect(labels.some(t => t.indexOf('LB+AM') >= 0 && t.indexOf('TL+GS') >= 0)).toBeTruthy();
+  await expect(page.locator('#matchPick .pick-ref')).toHaveText('TL+GS');
+  expect(labels[0]).toBe('All');
+  expect(labels).toContain('v LB+AM');
+  expect(labels.every(t => t.indexOf('vs') < 0)).toBeTruthy();
   expect(new Set(labels).size).toBe(labels.length);
   await page.locator('#matchPick').scrollIntoViewIfNeeded();
   await shot(page, 'v39-card-labels');
@@ -3410,7 +3414,8 @@ test('v39 review screens', async ({ page }) => {
   });
   const backTags = await page.locator('.banner').first().locator('.ptag').allInnerTexts();
   expect(backTags[0]).toContain('P1');
-  expect(backTags[1]).toContain('P2');
+  expect(backTags[1]).toContain('P1');
+  expect(backTags[1]).not.toContain('P2');
   expect(backTags[1]).toContain('▼');
   expect(await page.locator('.banner').first().locator('.ptag .dn').evaluate(el => getComputedStyle(el).color)).toBe('rgb(196, 35, 24)');
   const backLines = await page.locator('.banner').first().locator('.b-line').evaluateAll(els => els.every(el => el.scrollHeight <= el.clientHeight + 1));
@@ -3489,7 +3494,7 @@ test('score bar lists every press and Nassau names the format', async ({ page })
     holeNo = 8; playedThru = 8; startAt = 0; roundStop = null; ninesPlayed = null;
     syncPlayedNines(); showScreen('score'); drawHole();
   });
-  await expect(page.locator('#barTeams')).toHaveText('TL vs NS');
+  await expect(page.locator('#barTeams')).toHaveText('TL v NS');
   await expect(page.locator('#scoreStatus .b-text').first()).toContainText('1st 9:');
   await expect(page.locator('#scoreStatus .b-text').first()).toContainText('thru 9');
   await expect(page.locator('#scoreStatus .b-text').first()).not.toContainText('TL');
@@ -3530,7 +3535,7 @@ test('score bar lists every press and Nassau names the format', async ({ page })
     holeNo = 8; playedThru = 8; startAt = 0; roundStop = null; ninesPlayed = null;
     syncPlayedNines(); showScreen('score'); drawHole();
   });
-  await expect(page.locator('#barTeams')).toHaveText('LB+AM vs TL+GS');
+  await expect(page.locator('#barTeams')).toHaveText('LB+AM v TL+GS');
   await expect(page.locator('#bannerDots .bdot')).toHaveCount(3);
   await expect(page.locator('#scoreStatus .b-text').first()).toContainText('AS');
   await expect(page.locator('.ptag').first()).toContainText('P1');
@@ -3542,7 +3547,7 @@ test('score bar lists every press and Nassau names the format', async ({ page })
     holeNo = 11; playedThru = 11; drawHole();
   });
   await expect(page.locator('#scoreStatus')).toContainText('2nd 9:');
-  await expect(page.locator('#barTeams')).toHaveText('LB+AM vs TL+GS');
+  await expect(page.locator('#barTeams')).toHaveText('LB+AM v TL+GS');
   expect(await page.locator('.banner').first().locator('.ptag').count()).toBeGreaterThan(1);
   await shot(page, 'v39-bar-h12-five');
   await page.evaluate(() => showScreen('setup'));
@@ -3552,6 +3557,128 @@ test('score bar lists every press and Nassau names the format', async ({ page })
   await shot(page, 'v39-setup-nassau');
   await format.click();
   await expect(format).toHaveText('18-hole match');
+});
+
+test('card selector is one row, partners stay together, and presses restart each nine', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    const ids = ['TL', 'GS', 'LB', 'AM', 'SC'];
+    const full = { TL: 'Topper Larsen', GS: 'Gina Smith', LB: 'Lee Brown', AM: 'Amy Moore', SC: 'Sam Chen' };
+    players = ids.map(id => ({ name: full[id], initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
+    draw();
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
+    holeScores = holePlayers.map(() => pars.map(() => null));
+    const gross = { TL: 5, GS: 6, LB: 4, AM: 5, SC: 7 };
+    holePlayers.forEach((p, i) => { holeScores[i][0] = gross[p.id]; });
+    holeMarks = holePlayers.map(() => freshMarks());
+    const stake = {};
+    ids.forEach(id => { stake[id] = 0; });
+    amounts = {};
+    matchNames().team.forEach(name => {
+      amounts[name] = { on: true, first: 5, second: 5, overall: 5, press: 0, pressFront: 0, pressBack: 0, pressDown: 2, autoPress: false, player: stake, offers: [] };
+    });
+    cardView = 'gross';
+    cardPick = 'all';
+    cardMatchName = '';
+    holeNo = 0; playedThru = 0; startAt = 0; roundStop = null; ninesPlayed = null;
+    syncPlayedNines();
+    setFont(1);
+    showScreen('card');
+    drawHole();
+  });
+  await expect(page.locator('#matchPick .pick-ref')).toHaveText('LB+AM');
+  const buttons = await page.locator('#matchPick .pick-opponents button').allInnerTexts();
+  expect(buttons[0]).toBe('All');
+  expect(buttons.slice(1)).toEqual(['v TL+GS', 'v TL+SC', 'v GS+SC']);
+  await expect(page.locator('#matchPick')).not.toContainText('vs');
+  const oneRow = await page.locator('#matchPick .pickrow').evaluate(row => {
+    const kids = [...row.children].map(el => el.getBoundingClientRect());
+    const box = row.getBoundingClientRect();
+    const tallest = Math.max(...kids.map(r => r.height));
+    const overflow = kids.some(r => r.right > box.right + 1);
+    return { height: box.height, tallest, overflow };
+  });
+  expect(oneRow.height).toBeLessThanOrEqual(oneRow.tallest + 2);
+  expect(oneRow.overflow).toBeFalsy();
+  const allCols = await page.locator('#card table.scorecard').first().locator('th.who').evaluateAll(els => els.map(el => el.textContent.trim().slice(0, 2)));
+  expect(allCols).toEqual(['LB', 'AM', 'TL', 'GS', 'SC']);
+  await expect(page.locator('#card td.low')).toHaveCount(0);
+  await page.locator('#matchPick').scrollIntoViewIfNeeded();
+  await shot(page, 'v40-card-all');
+  await page.locator('#matchPick button[data-match="Box (LB+AM) vs TL+GS"]').click();
+  const matchCols = await page.locator('#card table.scorecard').first().locator('th.who').evaluateAll(els => els.map(el => el.textContent.trim().slice(0, 2)));
+  expect(matchCols).toEqual(['LB', 'AM', 'TL', 'GS', 'SC']);
+  await expect(page.locator('#matchPick button[data-match="Box (LB+AM) vs TL+GS"]')).toHaveClass(/on/);
+  await shot(page, 'v40-card-match');
+  await page.locator('#matchPick button[data-match="Box (LB+AM) vs TL+SC"]').click();
+  const switched = await page.locator('#card table.scorecard').first().locator('th.who').evaluateAll(els => els.map(el => el.textContent.trim().slice(0, 2)));
+  expect(switched).toEqual(['LB', 'AM', 'TL', 'SC', 'GS']);
+  await page.evaluate(() => { cardPick = 'all'; cardMatchName = ''; setFont(3); drawHole(); });
+  const big = await page.locator('#matchPick .pickrow').evaluate(row => {
+    const box = row.getBoundingClientRect();
+    const kids = [...row.children];
+    return {
+      overflow: kids.some(el => el.getBoundingClientRect().right > box.right + 2),
+      rows: new Set(kids.map(el => Math.round(el.getBoundingClientRect().top / 2))).size
+    };
+  });
+  expect(big.overflow).toBeFalsy();
+  expect(big.rows).toBeGreaterThan(0);
+  await page.locator('#matchPick').scrollIntoViewIfNeeded();
+  await shot(page, 'v40-card-a-plus');
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    holePlayers.forEach((p, i) => { holeScores[i] = pars.map((par, h) => h < 12 ? par : null); });
+    holeScores[2][0] = pars[0] - 1;
+    holeScores[0][10] = pars[10] - 1;
+    const bet = { on: true, first: 5, second: 5, overall: 5, press: 5, pressFront: 5, pressBack: 5, pressDown: 2, autoPress: false, pressMode: 'manual', player: { TL: 0, GS: 0, LB: 0, AM: 0, SC: 0 }, offers: [], manual: [], turnPress: false, turnSecond: 20, turnJunk: 0, turnTaken: false };
+    amounts = {
+      'Box (LB+AM) vs TL+GS': Object.assign({}, bet, { offers: [{ from: 2, by: 'a', status: 'yes' }, { from: 10, by: 'a', status: 'yes' }, { from: 11, by: 'b', status: 'yes' }] }),
+      'Box (LB+AM) vs TL+SC': Object.assign({}, bet, { offers: [] }),
+      'Box (LB+AM) vs GS+SC': Object.assign({}, bet, { offers: [] })
+    };
+    setFont(1);
+    holeNo = 11; playedThru = 11; showScreen('score'); drawHole();
+  });
+  await expect(page.locator('#barTeams')).toHaveText('LB+AM v TL+GS');
+  await expect(page.locator('#scoreStatus')).not.toContainText('vs');
+  const front = await page.locator('.banner').first().locator('.b-line').nth(0).locator('.ptag').allInnerTexts();
+  const back = await page.locator('.banner').first().locator('.b-line').nth(1).locator('.ptag').allInnerTexts();
+  expect(front).toHaveLength(1);
+  expect(front[0]).toContain('P1');
+  expect(back[0]).toContain('P1');
+  expect(back[1]).toContain('P2');
+  const pressFrom = await page.evaluate(() => simulateMatch('Box (LB+AM) vs TL+GS', ['LB', 'AM'], ['TL', 'GS']).legs.filter(l => l.kind === 'press').map(l => l.from));
+  expect(pressFrom).toEqual([2, 10, 11]);
+  await expect(page.locator('.banner').first()).not.toContainText('Turn press');
+  const centered = await page.locator('.banner .b-line').first().evaluate(line => {
+    const mid = line.getBoundingClientRect().top + line.getBoundingClientRect().height / 2;
+    return [...line.querySelectorAll('.b-text, .ptag, .up, .dn')].every(el => {
+      const box = el.getBoundingClientRect();
+      return Math.abs(box.top + box.height / 2 - mid) < 4;
+    });
+  });
+  expect(centered).toBeTruthy();
+  await page.locator('#scoreStatus').scrollIntoViewIfNeeded();
+  await shot(page, 'v40-bar-h12-five');
+  await page.evaluate(() => {
+    const ids = ['LB', 'AM', 'TL', 'GS'];
+    players = ids.map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
+    draw();
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
+    amounts = {};
+    matchNames().team.forEach(name => { amounts[name] = { on: true, first: 5, second: 5, overall: 5, press: 0, pressFront: 0, pressBack: 0, pressDown: 2, autoPress: false, player: {}, offers: [] }; });
+    cardPick = 'all'; cardMatchName = '';
+    showScreen('card'); drawHole();
+  });
+  await expect(page.locator('#matchPick .pick-ref')).toHaveText('LB+AM');
+  await expect(page.locator('#matchPick .pick-opponents button')).toHaveText(['All', 'v TL+GS']);
+  const four = await page.locator('#matchPick .pickrow').evaluate(row => {
+    const kids = [...row.children].map(el => el.getBoundingClientRect());
+    return row.getBoundingClientRect().height <= Math.max(...kids.map(r => r.height)) + 2;
+  });
+  expect(four).toBeTruthy();
 });
 
 test('card mockups stay outside the app', async ({ page }) => {
