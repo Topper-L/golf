@@ -69,6 +69,7 @@ try {
   #card col.hgap, #paperCard table.scorecard col.hgap { width:4px; }
   #card col.cpar, #paperCard table.scorecard col.cpar { width:2em; }
   #card col.cplayer, #paperCard table.scorecard col.cplayer { width:auto; }
+  #card td.low, #card tr:nth-child(even) td.low, #card tr.current td.low { background:#e7f6ee; }
   #card col.cgap, #paperCard table.scorecard col.cgap { width:0; }
   #card col.mmatch, #paperCard table.scorecard col.mmatch { width:58px; }
   #card table.scorecard td, #card table.scorecard th { padding:3px 0; }
@@ -178,8 +179,16 @@ try {
   #holeJump button.par-rest { min-width:0; padding:0 8px; font-size:12px; font-weight:800; }
   #runningMoney:empty, #yearTotals:empty { display:none; }
   .app-version { margin:4px 0 8px; text-align:center; color:#9aa89e; font-size:12px; font-weight:500; }
-  .score-status { position:sticky; top:52px; z-index:16; margin:0 0 6px; padding:4px 8px; border-radius:8px; background:#1c2b22; color:#fff; font-size:12px; font-weight:700; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .score-status .dn, #presses .dn { color:#ff5a5a; }
+  .score-status { position:sticky; top:52px; z-index:16; display:flex; margin:0 0 6px; padding:4px 0; border-radius:8px; background:#1c2b22; color:#fff; font-weight:700; line-height:1.25; overflow-x:auto; scroll-snap-type:x mandatory; }
+  #scoreStatus .banner { flex:0 0 100%; scroll-snap-align:start; background:transparent; border:0; color:#fff; border-radius:0; padding:2px 10px; min-height:0; box-shadow:none; }
+  #scoreStatus .banner.up, #scoreStatus .banner.dn, #scoreStatus .banner.as { background:transparent; border-color:transparent; color:#fff; }
+  #scoreStatus .b-line, #scoreStatus .b-primary { margin:0; color:#fff; font-size:var(--banner); font-weight:750; line-height:1.25; white-space:normal; }
+  #scoreStatus .dn { color:#ff5a5a; }
+  #scoreStatus .ptag { display:inline-block; margin-left:4px; padding:0 5px; border-radius:7px; background:#fff; color:#1c2b22; font-size:11px; line-height:16px; font-weight:800; vertical-align:1px; }
+  #scoreStatus .b-full { margin-top:4px; padding-top:4px; border-top:1px solid rgba(255,255,255,.28); font-size:12px; font-weight:650; }
+  #scoreStatus .turnlab { display:inline-block; margin-top:2px; }
+  .score-history button { flex:0 0 auto; min-width:64px; min-height:44px; }
+  #presses .dn { color:#ff5a5a; }
   .score-status .turnlab, #presses .turnlab { margin-left:6px; }
   button.sname { display:block; width:100%; text-align:left; background:transparent; border:0; min-height:44px; padding:4px 0; }
   .junk-chips { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
@@ -517,7 +526,7 @@ try {
   .sline .step { flex:0 0 44px; width:44px; font-size:26px; font-weight:750; padding:0; }
   .sline .score { flex:1 1 68px; min-width:0; font-size:var(--score); font-weight:750; line-height:1; padding:0; }
   .sline .pick { flex:0 0 44px; width:44px; font-size:22px; font-weight:800; padding:0; }
-  .sline .junkbtn { position:relative; flex:0 0 76px; width:76px; font-weight:750; padding:0 4px; }
+  .sline .junkbtn { position:relative; flex:0 0 64px; width:64px; font-weight:750; padding:0 4px; }
   .jbadge { position:absolute; top:-6px; right:-4px; min-width:18px; height:18px; padding:0 4px; border-radius:99px; background:#1f6b45; color:#fff; font-size:12px; font-weight:800; line-height:18px; text-align:center; }
   .schips { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
   .schips span { background:#e7f3ec; color:#1f6b45; border-radius:999px; padding:3px 8px; font-size:12px; font-weight:700; }
@@ -679,8 +688,9 @@ try {
   <section id="holeView" class="screen">
     <p class="empty-round">Start scoring from Setup.</p>
     <div class="round-body">
-    <p id="scoreStatus" class="score-status"></p>
-    <div class="score-history"><button type="button" id="undoScore" disabled>Undo</button><button type="button" id="redoScore" disabled>Redo</button></div>
+    <div class="score-history"><button type="button" id="shorthandToggle">Voice</button></div>
+    <div id="shorthand" class="shorthand"><div id="shorthandBox" hidden><input id="shorthandInput" type="text" inputmode="text" autocomplete="off" aria-label="Scores in words" placeholder="A 5 B 4 C 6 D 5"><p id="shorthandPreview"></p><button type="button" id="shorthandApply" class="primary">Apply</button></div></div>
+    <div id="scoreStatus" class="score-status"></div>
     <div id="matchStrip" class="match-strip" hidden></div>
     <div id="bannerDots" class="banner-dots" hidden></div>
     <h1 id="holeTitle">Hole 1</h1>
@@ -691,7 +701,6 @@ try {
     <div class="card" id="scoreCard">
       <div id="scores"></div>
       <div id="presses"></div>
-      <div id="shorthand" class="shorthand"><button type="button" id="shorthandToggle">Type</button><div id="shorthandBox" hidden><input id="shorthandInput" type="text" inputmode="text" autocomplete="off" aria-label="Scores in words" placeholder="A 5 B 4 C 6 D 5"><p id="shorthandPreview"></p><button type="button" id="shorthandApply" class="primary">Apply</button></div></div>
       <div id="holeJunk"></div>
     </div>
     <div class="actions" id="scoreActions"><button type="button" id="back">Back a hole</button><button type="button" id="post" class="primary">Next hole</button><button type="button" id="clearHole">Clear hole</button><button type="button" id="toSetup">Back to setup</button><button type="button" id="quitRound">Quit round</button><button type="button" id="resumeRound" hidden>Resume round</button></div>
@@ -3253,6 +3262,22 @@ function cardWhoHtml(p, extra, style) {
   const hcp = hcpLabel(p);
   return '<th class="who' + (extra ? ' ' + extra : '') + '"' + (style || '') + '>' + esc(p.id) + (hcp ? '<span class="short">HCP ' + esc(hcp) + '</span>' : '') + '</th>';
 }
+function holeLow(board, h) {
+  const mark = {};
+  if (!board) return mark;
+  [board.sides.a, board.sides.b].forEach(ids => {
+    const vals = [];
+    (ids || []).forEach(id => {
+      const i = holePlayers.findIndex(p => p.id === id);
+      const v = i < 0 ? null : viewNum(i, h);
+      if (v != null) vals.push({ id: id, v: v });
+    });
+    if (!vals.length) return;
+    const best = Math.min.apply(null, vals.map(x => x.v));
+    vals.forEach(x => { if (x.v === best) mark[x.id] = true; });
+  });
+  return mark;
+}
 function matchSideMarks(board) {
   if (!board) return holePlayers.map(() => '');
   const kind = holePlayers.map(p => {
@@ -3273,7 +3298,7 @@ function sideBox(cls, edge) {
   const bits = cls.split(' ');
   const shadows = [];
   if (bits.indexOf('edge-l') >= 0) shadows.push('inset 1.5px 0 0 #1c2b22');
-  if (bits.indexOf('edge-r') >= 0) shadows.push('inset -1.5px 0 0 #1c2b22');
+  if (bits.indexOf('edge-r') >= 0) shadows.push('inset -1.5px 0 0 #1c2b22', '3px 0 0 #fff');
   if (edge === 't' || edge === 'tb') shadows.push('inset 0 1.5px 0 #1c2b22');
   if (edge === 'b' || edge === 'tb') shadows.push('inset 0 -1.5px 0 #1c2b22');
   return { cls: cls, style: shadows.length ? ' style="box-shadow:' + shadows.join(',') + '"' : '' };
@@ -3497,13 +3522,16 @@ function fallbackCardPick() {
   cardPick = sideA || 'all';
 }
 function resolveCardPick() {
-  if (!cardPick && cardMatchName) {
-    cardPick = String(cardMatchName).indexOf('Box') === 0 ? 'box' : ((sidesOf(cardMatchName).a || [])[0] || '');
-  }
+  if (!cardPick && cardMatchName) cardPick = 'match';
   const teams = activeTeamNames();
   const sides = activeSideNames();
   const live = teams.concat(sides);
   if (!live.length) { cardPick = 'all'; cardMatchName = ''; return; }
+  if (cardPick === 'match') {
+    if (cardMatchName && live.indexOf(cardMatchName) >= 0) return;
+    cardMatchName = live[0];
+    return;
+  }
   if (cardPick === 'all') return;
   const pickOk = cardPick === 'box' ? teams.length > 0 : holePlayers.some(p => p.id === cardPick);
   const group = cardPick === 'box' ? teams : (pickOk ? playerMatches(cardPick) : []);
@@ -3524,14 +3552,10 @@ function paintMatchPick() {
   const sides = activeSideNames();
   if (!teams.length && !sides.length) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
-  const row1 = [pickButton('data-pick="all"', 'All', cardPick === 'all')];
-  if (teams.length) row1.push(pickButton('data-pick="box"', 'Box', cardPick === 'box'));
-  holePlayers.forEach(p => row1.push(pickButton('data-pick="' + esc(p.id) + '"', p.id, cardPick === p.id)));
-  const group = cardPick === 'box' ? teams : (cardPick === 'all' ? [] : playerMatches(cardPick));
-  const row2 = group.length
-    ? '<div class="pickrow pick-opponents">' + group.map(name => pickButton('data-match="' + esc(name) + '"', row2Label(name, cardPick), name === cardMatchName)).join('') + '</div>'
-    : '';
-  el.innerHTML = '<div class="pickrow">' + row1.join('') + '</div>' + row2;
+  const live = teams.concat(sides);
+  const allOn = !cardMatchName;
+  const buttons = [pickButton('data-pick="all"', 'All', allOn)].concat(live.map(name => pickButton('data-match="' + esc(name) + '"', row2Label(name), name === cardMatchName)));
+  el.innerHTML = '<div class="pickrow pick-opponents">' + buttons.join('') + '</div>';
 }
 function activeMatchNames() {
   let names = [];
@@ -3714,64 +3738,51 @@ function stripBit(board) {
 function bannerPresses(sim, seg) {
   return orderedPresses(sim).filter(l => l.seg === seg && !sim.allDay && pressAmt(sim.bet, l.from));
 }
-function bannerCard(board, index, total) {
+function bannerCard(board) {
   const sim = board.sim || { legs: [], allDay: false, bet: {} };
-  const ids = board.sides.a.concat(board.sides.b);
+  const bet = sim.bet || {};
+  const a = board.sides.a, b = board.sides.b;
+  const ids = a.concat(b);
   const void0 = segmentVoid(ids, 0);
-  const void1 = segmentVoid(ids, 1);
   const front = (sim.legs || []).find(l => l.kind === 'nine' && l.seg === 0);
   const back = (sim.legs || []).find(l => l.kind === 'nine' && l.seg === 1);
   const frontPlayed = !!(front && front.played) && !void0;
-  const backPlayed = !!(back && back.played) && !void1;
-  const frontScore = frontPlayed ? front.score : 0;
-  const backScore = backPlayed ? back.score : 0;
-  const totalScore = (void0 ? 0 : frontScore) + (void1 ? 0 : backScore);
-  const thru = thruNumber();
-  const started = frontPlayed || backPlayed;
-  const asStand = betsAsTheyStand(board.name, board.sides.a, board.sides.b);
-  const overallDone = asStand || (nineCanPay(front, void0, false) && nineCanPay(back, void1, false) && (frontPlayed || void0) && (backPlayed || void1));
-  const primaryScore = started ? totalScore : 0;
-  const primary = arrowMark(primaryScore) + (thru ? ' thru ' + thru : '');
-  const ninePresses = seg => bannerPresses(sim, seg);
-  const collapsedNine = (label, leg, presses) => {
-    if (!leg || !leg.played) return '';
-    const marks = [arrowMark(leg.score)];
-    let more = '';
-    if (presses.length > 4) {
-      presses.slice(-3).forEach(l => marks.push(l.played ? arrowMark(l.score) : '<b>—</b>'));
-      more = ' <b class="b-more">+' + (presses.length - 3) + '</b>';
-    } else presses.forEach(l => marks.push(l.played ? arrowMark(l.score) : '<b>—</b>'));
-    return '<p class="b-line"><b>' + label + '</b> ' + marks.join(' ') + more + '</p>';
+  const backPlayed = !!(back && back.played) && !segmentVoid(ids, 1);
+  const thru = thruCount(ids);
+  const tags = presses => presses.map(l => '<span class="ptag">P' + pressNum(sim, l) + '</span>').join('');
+  const vs = score => {
+    const n = Math.abs(score || 0);
+    const aTag = teamTag(a), bTag = teamTag(b);
+    if (!score) return 'AS';
+    if (score > 0) return aTag + ' ' + n + ' up vs ' + bTag + ' <span class="dn">' + n + ' dn</span>';
+    return bTag + ' ' + n + ' up vs ' + aTag + ' <span class="dn">' + n + ' dn</span>';
   };
-  const expandedNine = (label, leg, presses) => {
-    if (!leg || !leg.played) return '';
-    const phrases = presses.map(l => 'P' + pressNum(sim, l) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from + ' ' + (l.played ? arrowMark(l.score) : '—'));
-    const head = '<p class="b-line"><b>' + label + ' orig</b> ' + arrowMark(leg.score) + (phrases.length ? ' · ' + phrases.join(' · ') : '') + '</p>';
-    return head;
+  const won = score => {
+    if (!score) return 'AS';
+    return (score > 0 ? teamTag(a) : teamTag(b)) + ' won ' + Math.abs(score) + ' up';
   };
-  const p0 = ninePresses(0);
-  const p1 = ninePresses(1);
-  const pressCount = p0.length + p1.length;
+  const line = (label, score, done, showThru, presses) => '<p class="b-line b-primary">' + label + ': ' + (done ? won(score) : vs(score)) + (showThru && thru ? ' thru ' + thru : '') + (presses.length ? ' ' + tags(presses) : '') + '</p>';
+  const p0 = bannerPresses(sim, 0);
+  const p1 = bannerPresses(sim, 1);
+  const onBack = segmentIndex(holeNo) >= 1;
+  const frontDone = nineCanPay(front, void0, false);
+  const rows = onBack
+    ? line('1st 9', frontPlayed ? front.score : 0, frontDone, false, p0) + line('2nd 9', backPlayed ? back.score : 0, false, true, p1)
+    : line('1st 9', frontPlayed ? front.score : 0, false, true, p0);
+  const turn = bet.turnPress && !bet.turnTaken && frontPlayed && front.score ? '<p class="b-line"><span class="turnlab">Turn press</span></p>' : '';
   const open = !!bannerOpen[board.name];
-  const nineBit = (label, leg, presses, isVoid) => {
-    const html = collapsedNine(label, leg, presses);
-    if (!html || nineCanPay(leg, isVoid, asStand)) return html;
-    return html.replace('</p>', ' in progress</p>');
-  };
-  const summary = nineBit('1st 9', frontPlayed ? front : null, p0, void0) + nineBit('2nd 9', backPlayed ? back : null, p1, void1);
-  const overall = !started ? '' : '<p class="b-line"><b>Overall</b> ' + (overallDone ? arrowMark(totalScore) : 'in progress') + '</p>';
-  const full = open ? '<div class="b-full">' + expandedNine('1st 9', frontPlayed ? front : null, p0) + expandedNine('2nd 9', backPlayed ? back : null, p1) + '</div>' : '';
-  const tap = pressCount ? '<p class="b-tap">' + (open ? 'Tap to collapse' : 'Tap for all ' + pressCount + ' presses') + '</p>' : '';
-  const kind = statusKind(primaryScore);
-  return '<article class="banner ' + kind + '" data-banner="' + esc(board.name) + '"><p class="b-kicker">' + esc(shortMatch(board.name)) + ' · ' + (index + 1) + ' of ' + total + '</p><p class="b-primary">' + primary + '</p>' + summary + overall + full + tap + '</article>';
+  const detail = orderedPresses(sim).map(l => 'P' + pressNum(sim, l) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from).join('<br>');
+  const full = open && detail ? '<div class="b-full">' + detail + '</div>' : '';
+  return '<article class="banner" data-banner="' + esc(board.name) + '">' + rows + turn + full + '</article>';
 }
 function paintMatchStrip(boards) {
-  const strip = document.getElementById('matchStrip');
+  const strip = document.getElementById('scoreStatus');
+  const old = document.getElementById('matchStrip');
+  if (old) { old.hidden = true; old.innerHTML = ''; }
   const dots = document.getElementById('bannerDots');
   if (!strip) return;
   const list = boards || [];
-  strip.innerHTML = list.map((b, i) => bannerCard(b, i, list.length)).join('');
-  strip.hidden = !list.length;
+  strip.innerHTML = list.map(b => bannerCard(b)).join('');
   if (dots) {
     dots.hidden = list.length < 2;
     dots.innerHTML = list.map((b, i) => '<span class="bdot' + (i === 0 ? ' on' : '') + '"></span>').join('');
@@ -4329,12 +4340,10 @@ function holeStanding() {
     dollars -= teamJunk;
     const nineTable = holes => pressGridHtml(holes, sim, bet);
     const h0 = holesOfNine(0), h1 = holesOfNine(1);
-    const statusLines = nassauStatusLines(sim, bet, true, { void0: void0, void1: void1, voidAll: voidAll, asStand: asStand });
     const openMoney = !asStand && (((frontLeg && frontLeg.played) && !frontPay) || ((backLeg && backLeg.played) && !backPay) || (Number(bet.overall) && ((frontLeg && frontLeg.played) || (backLeg && backLeg.played)) && !(legSettled(frontLeg) && legSettled(backLeg)) && !voidAll));
     const running = dollars ? (dollars > 0 ? b.join('+') : a.join('+')) + ' +' + dollarText(dollars) : (openMoney ? 'in progress' : 'even');
     const hcps = matchIds.map(id => { const p = holePlayers.find(x => x.id === id); return id + ' ' + hcpLabel(p); }).join(' · ');
-    const statusHtml = statusLines.length ? '<p>' + statusLines.join('<br>') + '</p>' : '';
-    return '<div class="mstand"><p><b>' + name + '</b> ' + running + '<br>' + hcps + '<br>' + label + (played ? ' thru ' + thruCount(matchIds) : '') + (void0 || void1 ? ' · void nine' : '') + '</p>' + nineTable(h0) + nineTable(h1) + statusHtml + junkStandingHtml(a, b, matchIds, bet) + '</div>';
+    return '<div class="mstand"><p><b>' + name + '</b> ' + running + '<br>' + label + (played ? ' thru ' + thruCount(matchIds) : '') + '<br>' + hcps + (void0 || void1 ? ' · void nine' : '') + '</p>' + nineTable(h0) + nineTable(h1) + junkStandingHtml(a, b, matchIds, bet) + '</div>';
   }).join('');
 }
 function splitComp(amount, a, b) {
@@ -4642,13 +4651,9 @@ function pressPhrase(sim, seg) {
   return ((sim && sim.legs) || []).filter(l => l.kind === 'press' && (seg == null || l.seg === seg)).map(l => 'P' + pressNum(sim, l) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from).join(' · ');
 }
 function pressButtons(name, on, turn) {
-  const press = turn
+  return turn
     ? '<button type="button" class="press' + (on ? ' on' : '') + '" data-turn-go="' + esc(name) + '">' + (on ? 'Press On' : 'Press Off') + '</button>'
     : '<button type="button" class="press' + (on ? ' on' : '') + '" data-press-toggle="' + esc(name) + '">' + (on ? 'Press On' : 'Press Off') + '</button>';
-  const undo = turn
-    ? '<button type="button" data-turn-undo="' + esc(name) + '"' + (on ? '' : ' disabled') + '>Undo</button>'
-    : '<button type="button" data-press-undo="' + esc(name) + '"' + (on ? '' : ' disabled') + '>Undo</button>';
-  return press + undo;
 }
 function drawPresses() {
   const el = document.getElementById('presses');
@@ -4667,7 +4672,7 @@ function drawPresses() {
       const front = firstNineScore(name);
       if (!front) { quiet.push(label + ' 1st 9 all square'); return; }
       const on = !!bet.turnTaken;
-      rows.push('<div class="pressrow"><span class="grow"><b>' + esc(label) + '</b> ' + standHtml(name) + ' <span class="turnlab">Turn press</span></span>' + pressButtons(name, on, true) + '</div>');
+      rows.push('<div class="pressrow">' + pressButtons(name, on, true) + '</div>');
       return;
     }
     const mode = pressModeOf(bet);
@@ -4679,8 +4684,7 @@ function drawPresses() {
       return;
     }
     if (!info.side && !on) { quiet.push(label + ' AS'); return; }
-    const said = pressPhrase(info.sim, segmentIndex(holeNo));
-    rows.push('<div class="pressrow"><span class="grow"><b>' + esc(label) + '</b> ' + standHtml(name) + (said ? ' · ' + said : '') + '</span>' + pressButtons(name, on, false) + '</div>');
+    rows.push('<div class="pressrow">' + pressButtons(name, on, false) + '</div>');
   });
   if (quiet.length) rows.push('<p class="press-quiet">' + esc(quiet.join(' · ')) + '</p>');
   el.innerHTML = rows.join('');
@@ -4930,21 +4934,7 @@ function sideJunkRows(p, i, h, rows) {
   }
 }
 let junkArm = '';
-function paintScoreStatus() {
-  const el = document.getElementById('scoreStatus');
-  if (!el) return;
-  let names = [];
-  try { const m = matchNames(); names = m.team.concat(m.side).filter(matchIsOn); } catch (e) { names = []; }
-  const bits = ['Hole ' + (holeNo + 1)];
-  let turn = false;
-  names.forEach(name => {
-    bits.push(standHtml(name));
-    const bet = amountFor(name) || {};
-    if (bet.turnPress && firstNineDone(name) && firstNineScore(name) && !bet.turnTaken) turn = true;
-  });
-  if (turn) bits.push('<span class="turnlab">Turn press</span>');
-  el.innerHTML = bits.join(' · ');
-}
+function paintScoreStatus() {}
 function holeJunkText() {
   const bits = [];
   holePlayers.forEach((p, i) => {
@@ -5021,7 +5011,7 @@ function drawHole() {
       + '<button type="button" data-i="' + i + '" data-set="1" class="score ' + scoreCls + '"' + aria + '>' + shown + '</button>'
       + '<button type="button" class="step" data-i="' + i + '" data-d="1" aria-label="Raise score">+</button>'
       + '<button type="button" class="pick" data-i="' + i + '" data-x="1" aria-label="Pickup">X</button>'
-      + '<button type="button" class="junkbtn" data-junk-open="' + i + '">' + (junkN ? 'More ' + junkN : 'More') + '</button></div>'
+      + '<button type="button" class="junkbtn" data-junk-open="' + i + '">More' + (junkN ? '<span class="jbadge">' + junkN + '</span>' : '') + '</button></div>'
       + (chips.length ? '<div class="schips">' + chips.map(c => '<span>' + esc(c) + '</span>').join('') + '</div>' : '')
       + payLine
       + '</div>';
@@ -5056,7 +5046,7 @@ function drawHole() {
   };
   const boards = matchBoards();
   paintMatchPick();
-  const shown = cardPick === 'all' ? [] : boards.filter(b => b.name === cardMatchName);
+  const shown = cardMatchName ? boards.filter(b => b.name === cardMatchName) : [];
   const column = shown.map(b => Object.assign({}, b, { flip: cardSideFlip(b) }));
   const lineEl = document.getElementById('cardMatchLine');
   if (lineEl) {
@@ -5080,7 +5070,8 @@ function drawHole() {
         const body = score == null ? '' : shape(i, h);
         const missing = score == null && holeLeftBehind(h);
         const box = sideBox(sideMarks[i], '');
-        const cls = [missing ? 'missing' : '', box.cls].filter(Boolean).join(' ');
+        const low = column[0] && holeLow(column[0], h)[p.id] ? 'low' : '';
+        const cls = [missing ? 'missing' : '', box.cls, low].filter(Boolean).join(' ');
         return '<td data-hole="' + h + '"' + (cls ? ' class="' + cls + '"' : '') + box.style + '><span class="stack">' + dots + body + '</span></td>';
       }).join('');
       const holeShape = '<span class="stack"><span class="dots"></span><span class="shape par">' + cardHoleLabel(h) + '</span></span>';
@@ -7060,15 +7051,18 @@ if (matchPickEl) matchPickEl.onclick = e => {
     if (cardPick === 'all') cardMatchName = '';
     else if (cardPick === 'box') {
       const teams = activeTeamNames();
+      cardPick = 'match';
       if (teams.length) cardMatchName = teams[0];
     } else {
       const group = playerMatches(cardPick);
+      cardPick = 'match';
       if (group.length) cardMatchName = group[0];
     }
     try { drawHole(); } catch (err) {}
     return;
   }
   if (!btn.dataset.match || btn.dataset.match === cardMatchName) return;
+  cardPick = 'match';
   cardMatchName = btn.dataset.match;
   try { drawHole(); } catch (err) {}
 };
