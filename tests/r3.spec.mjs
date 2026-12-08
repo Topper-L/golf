@@ -3019,7 +3019,7 @@ test('Home shows the app version from the same string as the cache', async ({ pa
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const cache = (sw.match(/const CACHE = '([^']+)'/) || [])[1];
   const app = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
-  expect(cache).toBe('golf-v40');
+  expect(cache).toBe('golf-v41');
   expect(app).toBe(cache);
   await page.evaluate(() => showScreen('gate'));
   const line = page.locator('#appVersion');
@@ -3679,6 +3679,183 @@ test('card selector is one row, partners stay together, and presses restart each
     return row.getBoundingClientRect().height <= Math.max(...kids.map(r => r.height)) + 2;
   });
   expect(four).toBeTruthy();
+});
+
+test('each bet opens its own press when two legs reach 2 down on the same hole', async ({ page }) => {
+  // Wood Ranch, $5 Nassau, $5 auto presses at 2 down, $3 junk, handicaps 4 v 12.
+  // Hole results (A = TL hcp 4, B = NS hcp 12): B, B, A, A, B, B, then A, A, B.
+  // The original nine and the press spawned when the nine came back through all square
+  // are both 2 down on hole 6, so each must open a press on hole 7.
+  // Without that second press TL settles at -14. With it, the press wins $5 back and TL is -9.
+  await twoPlayer(page, {
+    tlHcp: '4',
+    nsHcp: '12',
+    first: 5,
+    second: 5,
+    overall: 5,
+    press: 5,
+    junk: 3,
+    pressDown: 2,
+    autoPress: true,
+    tl: { 1: 6, 2: 3, 3: 4, 5: 6, 6: 3, 8: 4, 9: 4, 10: 4, 11: 4, 15: 4 },
+    ns: { 1: 5, 2: 4, 3: 6, 5: 5, 6: 4, 8: 5, 9: 5, 10: 5, 11: 5, 15: 5 }
+  });
+  const result = await page.evaluate(() => {
+    junkTypes.chip.on = true;
+    [0, 1, 2].forEach(h => { holeMarks[1][h] = Object.assign(blankMark(), { chip: 1 }); });
+    drawHole();
+    const sim = simulateMatch('TL vs NS', ['TL'], ['NS']);
+    const presses = sim.legs.filter(l => l.kind === 'press').map(l => ({
+      from: l.from,
+      score: l.score,
+      seg: l.seg,
+      holes: l.holes.slice()
+    }));
+    return { presses: presses, roll: lastSettle.roll };
+  });
+  const on7 = result.presses.filter(p => p.from === 7);
+  expect(on7).toHaveLength(2);
+  expect(on7.every(p => p.score === 1)).toBeTruthy();
+  expect(result.presses.every(p => p.holes.every(h => h <= 8))).toBeTruthy();
+  expect(result.roll.TL).toBe(-9);
+  expect(result.roll.NS).toBe(9);
+});
+
+test('greenie carry follows play order and crosses the turn', async ({ page }) => {
+  const carry = (start) => page.evaluate((start) => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    players = [
+      { name: 'Player A', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
+      { name: 'Player B', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
+    ];
+    holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
+    holeScores = holePlayers.map(() => pars.slice());
+    holeMarks = holePlayers.map(() => freshMarks());
+    amounts = { 'TL vs NS': { on: true, first: 0, second: 0, overall: 0, press: 0, pressFront: 0, pressBack: 0, pressDown: 2, autoPress: false, player: { TL: 3, NS: 3 }, offers: [] } };
+    junkTypes.greenie.on = true;
+    startAt = start;
+    playedThru = 17;
+    ninesPlayed = null;
+    roundStop = null;
+    syncPlayedNines();
+    if (startAt === 0) {
+      holeMarks[0][2].KP = 1;
+      holeMarks[1][12].KP = 1;
+    } else {
+      holeMarks[0][12].KP = 1;
+      holeMarks[1][2].KP = 1;
+    }
+    drawHole();
+    return {
+      order: playOrder().filter(h => pars[h] === 3),
+      awards: kpAwards(['TL', 'NS']),
+      counts: kpForMatch(['TL', 'NS'])
+    };
+  }, start);
+
+  const from1 = await carry(0);
+  expect(from1.order).toEqual([2, 6, 12, 16]);
+  const hole13 = from1.awards.find(a => a.h === 12);
+  expect(hole13.units).toBe(2);
+  expect(from1.counts.NS).toBe(2);
+  expect(from1.counts.TL).toBe(1);
+  expect(from1.awards.some(a => a.h === 16)).toBeFalsy();
+
+  const from10 = await carry(9);
+  expect(from10.order).toEqual([12, 16, 2, 6]);
+  const hole3 = from10.awards.find(a => a.h === 2);
+  expect(hole3.id).toBe('NS');
+  expect(hole3.units).toBe(2);
+  expect(from10.counts.NS).toBe(2);
+  expect(from10.counts.TL).toBe(1);
+  expect(from10.awards.some(a => a.h === 6)).toBeFalsy();
+});
+
+test('a failed save is visible, archives keep every round, and a file imports once', async ({ page }) => {
+  await page.evaluate(() => { localStorage.clear(); });
+  await page.reload();
+  await page.waitForSelector('#newRound');
+  const fresh = await page.evaluate(() => ({ name: players[0].name, initials: players[0].initials, sample: typeof lastHcp === 'undefined' ? null : lastHcp }));
+  expect(fresh.name).toBe('Player A');
+  expect(fresh.initials).toBe('A');
+  expect(fresh.sample == null || fresh.sample.TL == null).toBeTruthy();
+
+  const capped = await page.evaluate(() => {
+    const rounds = Array.from({ length: 24 }, (_, i) => ({ id: 'old-' + i, auto: false, players: [{ id: 'A' }], scores: [[1]], when: '2026-01-02T12:00:00', course: 'Wood Ranch' }));
+    localStorage.setItem('golf-rounds', JSON.stringify(rounds));
+    holePlayers = [{ id: 'A', name: 'Player A', tee: 'Blue', hcp: '0', box: false }];
+    holeScores = [courses['Wood Ranch'].par.slice()];
+    holeMarks = [freshMarks()];
+    amounts = {};
+    roundId = 'new-25';
+    roundDate = '2026-01-03';
+    startAt = 0;
+    playedThru = 0;
+    ninesPlayed = null;
+    suppressAutoSave = false;
+    syncPlayedNines();
+    autoSaveRound();
+    const book = Array.from({ length: 81 }, (_, i) => ({ name: 'Player ' + i, initials: 'P' + i, hcp: '0', tee: 'Blue' }));
+    savePlayerBook(book);
+    return { rounds: roundArchive().length, players: playerBook().length };
+  });
+  expect(capped.rounds).toBe(25);
+  expect(capped.players).toBe(81);
+
+  const warned = await page.evaluate(() => {
+    const orig = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === 'golf-card' || key === 'round-setup' || key === 'golf-players' || key === 'golf-year-totals' || key === 'golf-rounds' || key === 'golf-setups') throw new Error('quota');
+      return orig.call(this, key, value);
+    };
+    let card = false, setup = false, playersOk = false, year = false;
+    try { saveCard(); } catch (e) { card = true; }
+    try { persistSetup(); } catch (e) { setup = true; }
+    try { savePlayerBook([{ name: 'Player A', initials: 'A' }]); } catch (e) { playersOk = true; }
+    try { saveYearBuckets({ 2026: { rounds: {} } }); } catch (e) { year = true; }
+    try { saveRoundArchive([{ id: 'x' }]); } catch (e) {}
+    const el = document.getElementById('storageWarn');
+    return { card: card, setup: setup, playersOk: playersOk, year: year, text: el ? el.textContent : '', hidden: el ? el.hidden : true };
+  });
+  expect(warned.card).toBeFalsy();
+  expect(warned.setup).toBeFalsy();
+  expect(warned.playersOk).toBeFalsy();
+  expect(warned.year).toBeFalsy();
+  expect(warned.hidden).toBeFalsy();
+  expect(warned.text).toContain('Could not save');
+
+  await page.evaluate(() => { localStorage.clear(); });
+  await page.reload();
+  await page.waitForSelector('#newRound');
+  const file = JSON.stringify({
+    id: 'same-round',
+    players: [{ id: 'A', name: 'Player A', tee: 'Blue', hcp: '0' }],
+    scores: [[4, 5, 3]],
+    when: '2026-02-02T12:00:00',
+    course: 'Wood Ranch',
+    auto: false
+  });
+  const bring = async () => {
+    await page.evaluate((text) => {
+      const input = document.getElementById('importRound');
+      const f = new File([text], 'round.json', { type: 'application/json' });
+      const dt = new DataTransfer();
+      dt.items.add(f);
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }, file);
+    await page.waitForFunction(() => {
+      const note = document.getElementById('savedNote');
+      return note && note.textContent;
+    });
+  };
+  await bring();
+  await page.evaluate(() => { document.getElementById('savedNote').textContent = ''; });
+  await bring();
+  const imported = await page.evaluate(() => ({ n: roundArchive().length, note: document.getElementById('savedNote').textContent }));
+  expect(imported.n).toBe(1);
+  expect(imported.note).toContain('already');
 });
 
 test('card mockups stay outside the app', async ({ page }) => {
