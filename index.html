@@ -383,6 +383,8 @@ try {
   button.round-name { display:block; width:100%; text-align:left; font-weight:750; font-size:var(--lead); background:transparent; border-color:transparent; padding:2px 0; white-space:normal; }
   .round-name-input { width:100%; box-sizing:border-box; font:inherit; font-weight:750; }
   .autosave-note, #screen-gate .autosave-note { margin:8px 0 0; color:#9aa89e; font-size:12px; font-weight:500; line-height:1.3; }
+  .storage-warn { margin:8px 0; background:#fff4e5; color:#8a5a00; border:1px solid #e0a84a; border-radius:8px; padding:8px 10px; font-weight:700; }
+  .storage-warn[hidden] { display:none; }
   #saveNote:empty { display:none; }
   #saveNote.banner { display:block; background:#fff4e5; color:#8a5a00; border:1px solid #e0a84a; border-radius:8px; padding:8px 10px; font-weight:700; }
   .grid .tee { display:block; font-size:8px; font-weight:800; letter-spacing:-0.08em; line-height:1; text-align:center; overflow:hidden; }
@@ -609,6 +611,7 @@ try {
   </div>
 </header>
 <div class="wrap">
+  <p id="storageWarn" class="storage-warn" hidden></p>
   <section id="screen-gate" class="screen on">
     <div class="card">
       <h2>Resume</h2>
@@ -822,7 +825,7 @@ try {
 </div>
 <div id="quitPanel" class="quit-panel" hidden></div>
 <script>
-const APP_VERSION = 'golf-v40';
+const APP_VERSION = 'golf-v41';
 const courses = {
   'Wood Ranch': {
     abbr: 'WRGC',
@@ -990,9 +993,8 @@ function siAt(tee, h) {
   if (pair[1] && pair[1].holes.indexOf(h) >= 0) return raw * 2;
   return raw;
 }
-const lastHcp = { TL:'4', KM:'12', DK:'+5', AC:'3', DH:'5' };
-let defaultPlayer = { name:'Topper Larsen', initials:'TL', tee:'Blue' };
-let players = [{ name:'Topper Larsen', initials:'TL', tee:'Blue', hcp:'', box:false }];
+let defaultPlayer = { name:'Player A', initials:'A', tee:'Blue' };
+let players = [{ name:'Player A', initials:'A', tee:'Blue', hcp:'', box:false }];
 let amounts = {};
 let quickScores = false;
 let settleView = 'both';
@@ -1272,6 +1274,8 @@ function draw() {
   if (syncActiveHandicaps() && holePlayers.length) { try { drawHole(); } catch (err) {} }
 }
 function syncPlayers() {
+  const shown = document.querySelectorAll('#players input[data-f="initials"]');
+  if (shown.length !== players.length) return;
   document.querySelectorAll('#players input[data-f]').forEach(el => { players[el.dataset.i][el.dataset.f] = el.value; });
   document.querySelectorAll('#players select').forEach(el => { players[el.dataset.i].tee = el.value; });
 }
@@ -2088,8 +2092,26 @@ function writeFormMoney(s) {
   if (s.types) applyJunkTypes(s.types);
   paintSetupFlags();
 }
+function warnStorage(label) {
+  const el = document.getElementById('storageWarn');
+  if (!el) return;
+  el.hidden = false;
+  el.textContent = 'Could not save ' + label + ' on this phone. Storage may be full.';
+}
+function storeSet(key, value, label) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (e) {
+    warnStorage(label);
+    return false;
+  }
+}
+function askPersist() {
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+}
 function saveBettingSetups() {
-  try { localStorage.setItem('golf-setups', JSON.stringify({ list: bettingSetups, lastUsedId: lastUsedSetupId, selectedId: selectedSetupId })); } catch (e) {}
+  storeSet('golf-setups', JSON.stringify({ list: bettingSetups, lastUsedId: lastUsedSetupId, selectedId: selectedSetupId }), 'setups');
 }
 function loadBettingSetups() {
   let saved = null;
@@ -2730,7 +2752,7 @@ function setStartHole(n) {
   paintNinePick();
 }
 function playerBook() { try { return JSON.parse(localStorage.getItem('golf-players') || '[]'); } catch (e) { return []; } }
-function savePlayerBook(list) { try { localStorage.setItem('golf-players', JSON.stringify(list.slice(0, 80))); } catch (e) {} }
+function savePlayerBook(list) { storeSet('golf-players', JSON.stringify(list), 'players'); }
 function rememberPlayers() {
   const book = playerBook();
   const now = Date.now();
@@ -2793,7 +2815,7 @@ function persistSetup() {
   strokePct = Number(defaults.pct);
   if (!(strokePct >= 0)) strokePct = 100;
   try {
-    localStorage.setItem('round-setup', JSON.stringify({
+    storeSet('round-setup', JSON.stringify({
       players: players,
       amounts: amounts,
       course: currentCourse,
@@ -3212,15 +3234,16 @@ function simulateMatch(name, a, b) {
       const next = nextPressStart(h, leg, allDay);
       if (next == null) continue;
       const from1 = next + 1;
-      if (legs.some(x => x.kind === 'press' && x.auto && x.from === from1) || born.indexOf(from1) >= 0) continue;
-      born.push(from1);
+      if (legs.some(x => x.kind === 'press' && x.auto && x.from === from1 && x.spawnedBy === leg)) continue;
+      if (born.some(b => b.from1 === from1 && b.by === leg)) continue;
+      born.push({ from1: from1, by: leg });
     }
-    born.forEach(from1 => {
-      const from0 = from1 - 1;
+    born.forEach(item => {
+      const from0 = item.from1 - 1;
       const seg = segmentIndex(from0);
       if (cap != null && pressesOnNine(legs, seg) >= cap) return;
       legs.push({
-        kind: 'press', seg: seg, from: from1, auto: true, manual: false,
+        kind: 'press', seg: seg, from: item.from1, auto: true, manual: false, spawnedBy: item.by,
         holes: holesFrom(from0, allDay), score: 0, played: false, cells: {}
       });
     });
@@ -4272,7 +4295,8 @@ function kpPays(i, h) {
   return typeof gross === 'number' && gross <= par;
 }
 function kpAwards(matchIds) {
-  const par3 = courseData().par.map((p, i) => p === 3 ? i : -1).filter(i => i >= 0);
+  const par = (courseData().par) || [];
+  const par3 = playOrder().filter(h => par[h] === 3);
   const awards = [];
   let carry = 0;
   par3.forEach(h => {
@@ -5494,7 +5518,7 @@ function drawHole() {
 }
 function saveCard() {
   try {
-    localStorage.setItem('golf-card', JSON.stringify({
+    storeSet('golf-card', JSON.stringify({
       players: holePlayers,
       scores: holeScores,
       marks: holeMarks,
@@ -5932,7 +5956,7 @@ function roundArchive() {
   try { return JSON.parse(localStorage.getItem('golf-rounds') || '[]'); } catch (e) { return []; }
 }
 function saveRoundArchive(list) {
-  try { localStorage.setItem('golf-rounds', JSON.stringify(list)); } catch (e) {}
+  if (storeSet('golf-rounds', JSON.stringify(list), 'saved rounds')) askPersist();
 }
 function playerKeyOf(list) {
   return (list || []).map(p => p.id).join();
@@ -6005,7 +6029,7 @@ function autoSaveRound() {
   applyMoneyStamp(snap, i >= 0 ? list[i] : null);
   if (i >= 0) list[i] = snap; else list.unshift(snap);
   rememberYearRound(snap);
-  saveRoundArchive(list.slice(0, 20));
+  saveRoundArchive(list);
   const note = document.getElementById('saveNote');
   if (note && document.getElementById('holeView') && document.getElementById('holeView').classList.contains('on')) note.textContent = '';
 }
@@ -6309,22 +6333,34 @@ if (deleteRoundBtn) deleteRoundBtn.onclick = () => {
   drawSaved();
   showScreen('gate');
 };
+function roundsMatch(a, b) {
+  if (!a || !b) return false;
+  if (a.id && b.id && a.id === b.id) return true;
+  return roundDayOf(a) === roundDayOf(b) && playerKeyOf(a.players) === playerKeyOf(b.players) && JSON.stringify(a.scores || []) === JSON.stringify(b.scores || []);
+}
+function importRoundObject(r) {
+  if (!r || !r.players || !r.scores) throw new Error('Not a round file');
+  const list = roundArchive();
+  const note = document.getElementById('savedNote');
+  if (list.some(item => roundsMatch(item, r))) {
+    if (note) note.textContent = 'That round is already saved.';
+    return false;
+  }
+  applyMoneyStamp(r, null);
+  list.unshift(r);
+  rememberYearRound(r);
+  saveRoundArchive(list);
+  drawSaved();
+  if (note) note.textContent = 'File imported. Tap the round to open it.';
+  return true;
+}
 document.getElementById('importRound').onchange = e => {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      const r = JSON.parse(reader.result);
-      if (!r.players || !r.scores) throw new Error('Not a round file');
-      const list = roundArchive();
-      applyMoneyStamp(r, null);
-      list.unshift(r);
-      rememberYearRound(r);
-      saveRoundArchive(list.slice(0, 20));
-      drawSaved();
-      const note = document.getElementById('savedNote');
-      if (note) note.textContent = 'File imported. Tap the round to open it.';
+      importRoundObject(JSON.parse(reader.result));
     } catch (err) {
       const note = document.getElementById('savedNote');
       if (note) note.textContent = 'Could not read that file.';
@@ -6976,7 +7012,7 @@ function yearBuckets() {
   } catch (e) { return {}; }
 }
 function saveYearBuckets(all) {
-  try { localStorage.setItem('golf-year-totals', JSON.stringify(all)); } catch (e) {}
+  storeSet('golf-year-totals', JSON.stringify(all), 'year totals');
 }
 function rememberYearRound(r) {
   const year = roundYear(r);
