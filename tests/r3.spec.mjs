@@ -139,8 +139,8 @@ async function blankRound(page) {
   await page.evaluate(() => {
     currentCourse = 'Wood Ranch';
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
     ];
     amounts = {};
     holePlayers = [];
@@ -166,8 +166,8 @@ async function twoPlayer(page, opts) {
   await page.evaluate((o) => {
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
     currentCourse = 'Wood Ranch';
-    const tl = { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: o.tlHcp || '0', box: false };
-    const ns = { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: o.nsHcp || '0', box: false };
+    const tl = { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: o.tlHcp || '0', box: false };
+    const ns = { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: o.nsHcp || '0', box: false };
     players = [tl, ns];
     holePlayers = [
       { id: 'TL', name: tl.name, tee: 'Blue', hcp: tl.hcp, box: false },
@@ -307,7 +307,7 @@ test('junk sheet multi-select, 5-some box, and settle sums to zero', async ({ pa
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
     currentCourse = 'Wood Ranch';
     const raw = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '5', box: true },
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '5', box: true },
       { name: 'Ned Green', initials: 'NG', tee: 'Blue', hcp: '8', box: true },
       { name: 'Larry Brown', initials: 'LB', tee: 'Blue', hcp: '10', box: false },
       { name: 'Amy Chen', initials: 'AC', tee: 'Blue', hcp: '12', box: false },
@@ -404,8 +404,8 @@ test('press rows use P1 and P2', async ({ page }) => {
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
     currentCourse = 'Wood Ranch';
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
     ];
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
     holeScores = [pars.slice(), pars.slice()];
@@ -687,7 +687,7 @@ test('stacked setup players fit five across without sideways scroll', async ({ p
   await page.evaluate(() => {
     currentCourse = 'Wood Ranch';
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '5', box: true, junk: 3 },
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '5', box: true, junk: 3 },
       { name: 'Ned Green', initials: 'NG', tee: 'White', hcp: '+2', box: false, junk: 3 },
       { name: 'Amy Chen', initials: 'AC', tee: 'Gold', hcp: '12', box: false, junk: 5 },
       { name: 'Larry Brown', initials: 'LB', tee: 'Blue', hcp: '10', box: false, junk: 3 },
@@ -948,8 +948,8 @@ test('a picked setup fills every match; changes update or save as without storin
   await page.evaluate(() => {
     showScreen('setup');
     players = [
-      { name: 'Gina Smith', initials: 'GS', tee: 'Blue', hcp: '5', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '8', box: false }
+      { id: 'GS', name: 'Gina Smith', initials: 'GS', tee: 'Blue', hcp: '5', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '8', box: false }
     ];
     amounts = {};
     ['dFirst', 'dSecond'].forEach(id => { document.getElementById(id).value = '10'; });
@@ -1004,8 +1004,8 @@ test('re-apply confirms before a changed match is reset', async ({ page }) => {
   await page.evaluate(() => {
     showScreen('setup');
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '1', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '2', box: false }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '1', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '2', box: false }
     ];
     amounts = {};
     ['dFirst', 'dSecond', 'dOverall'].forEach(id => { document.getElementById(id).value = '10'; });
@@ -1072,8 +1072,8 @@ test('set to $0 clears the round and leaves the saved setup alone', async ({ pag
   await showSetup(page);
   await page.evaluate(() => {
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '1', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '2', box: false }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '1', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '2', box: false }
     ];
     amounts = {};
     draw();
@@ -1112,9 +1112,9 @@ test('a player junk override shows on the match and in settle details', async ({
     document.getElementById('dJunk').value = '3';
     players[0].initials = 'GS';
     players[0].junk = 0.5;
-    holePlayers[0].id = 'GS';
+    holePlayers[0].initials = 'GS';
     const bet = amounts['TL vs NS'];
-    bet.player.GS = 0.5;
+    bet.player.TL = 0.5;
     draw();
     settle();
   });
@@ -1154,8 +1154,8 @@ test('card dots align, match line is original only, and arrows follow the number
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
     currentCourse = 'Wood Ranch';
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '18', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '18', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
     ];
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: p.hcp, box: false }));
     holeScores = [pars.slice(), pars.slice()];
@@ -1272,7 +1272,7 @@ test('banner collapses eight presses to plus five and expands in place', async (
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
     currentCourse = 'Wood Ranch';
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
       { name: 'Ned S', initials: 'ZT', tee: 'Blue', hcp: '0', box: false }
     ];
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
@@ -1389,7 +1389,7 @@ test('score page keeps the round box below the rows and the rows above the fold'
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
     currentCourse = 'Wood Ranch';
     const raw = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '5', box: false },
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '5', box: false },
       { name: 'Ned Green', initials: 'NG', tee: 'White', hcp: '8', box: false },
       { name: 'Amy Chen', initials: 'AC', tee: 'Gold', hcp: '12', box: false },
       { name: 'Dana Kim', initials: 'DK', tee: 'Red', hcp: '14', box: false }
@@ -1574,8 +1574,8 @@ test('start 5 counts thru in play order and holds the open nine until it finishe
   await page.evaluate((pars) => {
     currentCourse = 'Wood Ranch';
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
     ];
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
     holeScores = [pars.map(() => null), pars.map(() => null)];
@@ -1683,8 +1683,8 @@ test('start 13 does not pay Overall while the 1st 9 is still open', async ({ pag
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
     currentCourse = 'Wood Ranch';
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
     ];
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
     holeScores = [pars.map(() => null), pars.map(() => null)];
@@ -1731,8 +1731,8 @@ test('start 1 still pays a finished nine and an early closeout', async ({ page }
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
     currentCourse = 'Wood Ranch';
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
     ];
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
     holeScores = [pars.slice(), pars.slice()];
@@ -1790,7 +1790,7 @@ test('a setup handicap change updates the open round without another apply step'
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
     currentCourse = 'Wood Ranch';
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '4', box: false },
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '4', box: false },
       { name: 'Ned Green', initials: 'NG', tee: 'White', hcp: '+1', box: false }
     ];
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: p.tee, hcp: p.hcp, box: false }));
@@ -1915,7 +1915,7 @@ test('a setup handicap change updates the open round without another apply step'
   expect(kept.order).toBe('TL,NG');
   await page.evaluate(() => {
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '4', box: true },
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '4', box: true },
       { name: 'Amy Chen', initials: 'AC', tee: 'Blue', hcp: '10', box: true },
       { name: 'Ned Green', initials: 'NG', tee: 'White', hcp: '+1', box: false },
       { name: 'Dana Kim', initials: 'DK', tee: 'Red', hcp: '12', box: false }
@@ -1958,8 +1958,8 @@ test('press start cells show status, including all square and not yet scored', a
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
     currentCourse = 'Wood Ranch';
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
     ];
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
     holeScores = [pars.slice(), pars.slice()];
@@ -2020,7 +2020,7 @@ test('Tot numbers match the nine subtotals and the row fits four and five player
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
     const names = ['TL', 'NG', 'AC', 'DK', 'JL'];
     currentCourse = 'Wood Ranch';
-    players = names.slice(0, n).map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
+    players = names.slice(0, n).map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
     holeScores = holePlayers.map(() => pars.slice());
     holeMarks = holePlayers.map(() => freshMarks());
@@ -2073,7 +2073,7 @@ test('Card shows the 1st 9, 2nd 9, and Tot rows with the right totals', async ({
       const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
       const names = ['TL', 'NG', 'AC', 'DK', 'JL'];
       currentCourse = 'Wood Ranch';
-      players = names.slice(0, n).map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
+      players = names.slice(0, n).map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
       holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
       holeScores = holePlayers.map(() => pars.slice());
       holeMarks = holePlayers.map(() => freshMarks());
@@ -2127,8 +2127,8 @@ test('All Pars fills only blank scores, including a different tee par', async ({
     };
     currentCourse = 'Wood Ranch';
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Red', hcp: '0', box: false },
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Red', hcp: '0', box: false },
       { name: 'Amy Chen', initials: 'AC', tee: 'Blue', hcp: '0', box: false }
     ];
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: p.tee, hcp: '0', box: false }));
@@ -2178,8 +2178,8 @@ test('a new round dates itself today and a saved round keeps its date', async ({
   expect(await page.evaluate(() => roundDate)).toBe('2024-07-04');
   await page.evaluate(() => {
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
     ];
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
     holeScores = holePlayers.map(() => Array(18).fill(null));
@@ -2204,7 +2204,7 @@ test('a fresh round leaves every match Off, and All Matches is an explicit tap',
   await page.getByRole('button', { name: 'New Round' }).click();
   await page.evaluate(() => {
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '5', box: false },
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '5', box: false },
       { name: 'Wes T', initials: 'WT', tee: 'Blue', hcp: '5', box: false }
     ];
     amounts = {};
@@ -2214,8 +2214,8 @@ test('a fresh round leaves every match Off, and All Matches is an explicit tap',
   await expect(page.locator('.matchcard button[data-bet]')).toHaveText('Off');
   await page.evaluate(() => {
     players.push(
-      { name: 'Gina Smith', initials: 'GS', tee: 'Blue', hcp: '8', box: false },
-      { name: 'Lee Brown', initials: 'LB', tee: 'Blue', hcp: '10', box: false }
+      { id: 'GS', name: 'Gina Smith', initials: 'GS', tee: 'Blue', hcp: '8', box: false },
+      { id: 'LB', name: 'Lee Brown', initials: 'LB', tee: 'Blue', hcp: '10', box: false }
     );
     players[0].box = true;
     players[1].box = true;
@@ -2250,7 +2250,7 @@ test('only a tapped team match is charged after a Goldberg setup', async ({ page
     document.getElementById('dJunk').value = '2';
     addSetupFromForm('Goldberg 5', '');
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '5', box: false },
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '5', box: false },
       { name: 'Wes T', initials: 'WT', tee: 'Blue', hcp: '5', box: false }
     ];
     amounts = {};
@@ -2259,8 +2259,8 @@ test('only a tapped team match is charged after a Goldberg setup', async ({ page
   expect(await page.evaluate(() => amounts['TL vs WT'].on)).toBe(false);
   await page.evaluate(() => {
     players.push(
-      { name: 'Gina Smith', initials: 'GS', tee: 'Blue', hcp: '8', box: false },
-      { name: 'Lee Brown', initials: 'LB', tee: 'Blue', hcp: '10', box: false }
+      { id: 'GS', name: 'Gina Smith', initials: 'GS', tee: 'Blue', hcp: '8', box: false },
+      { id: 'LB', name: 'Lee Brown', initials: 'LB', tee: 'Blue', hcp: '10', box: false }
     );
     players[0].box = true;
     players[1].box = true;
@@ -2319,8 +2319,8 @@ test('a round with nothing On is scores only', async ({ page }) => {
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
     currentCourse = 'Wood Ranch';
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
     ];
     amounts = {};
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
@@ -2361,7 +2361,7 @@ test('Junk grid counts carried Greenie/KP the same way Settle does', async ({ pa
     const ids = ['TL', 'GS', 'SC', 'LB', 'AM'];
     const names = ['Topper Larsen', 'Gina Smith', 'Sam Chen', 'Lee Brown', 'Amy Moore'];
     currentCourse = 'Wood Ranch';
-    players = ids.map((id, i) => ({ name: names[i], initials: id, tee: 'Blue', hcp: '0', box: id === 'TL' || id === 'GS' }));
+    players = ids.map((id, i) => ({ id: id, name: names[i], initials: id, tee: 'Blue', hcp: '0', box: id === 'TL' || id === 'GS' }));
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
     holeScores = holePlayers.map(() => pars.slice());
     holeMarks = holePlayers.map(() => freshMarks());
@@ -2428,8 +2428,8 @@ test('All Matches copies setup values, stays Off, and is green only while they m
     document.getElementById('dDown').value = '2';
     document.getElementById('dJunk').value = '3';
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
     ];
     amounts = { 'TL vs NS': { on: false, first: 0, second: 0, overall: 0, press: 0, pressFront: 0, pressBack: 0, pressDown: 1, pressMode: 'auto', autoPress: true, player: { TL: 0, NS: 0 }, offers: [] } };
     draw();
@@ -2458,7 +2458,7 @@ test('every box match gets the setup Down of 2', async ({ page }) => {
     document.getElementById('dDown').value = '2';
     document.getElementById('dJunk').value = '3';
     const s = addSetupFromForm('Five down', '');
-    players = ['TL', 'NG', 'AC', 'DK'].map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'TL' || id === 'NG' }));
+    players = ['TL', 'NG', 'AC', 'DK'].map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'TL' || id === 'NG' }));
     amounts = {};
     draw();
     pickSetup(s.id);
@@ -2502,8 +2502,8 @@ test('Next hole on the last hole opens the Card', async ({ page }) => {
     const pars = courses['Wood Ranch'].par.slice();
     currentCourse = 'Wood Ranch';
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
     ];
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
     holeScores = holePlayers.map(() => pars.slice());
@@ -2553,7 +2553,7 @@ test('clear money history keeps scores and a later round counts', async ({ page 
   await page.evaluate(() => {
     const pars = courses['Wood Ranch'].par.slice();
     localStorage.setItem('golf-players', JSON.stringify([
-      { name: 'Topper Larsen', initials: 'TL', hcp: '6', tee: 'Blue', used: Date.now(), uses: 4, net: -50 }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', hcp: '6', tee: 'Blue', used: Date.now(), uses: 4, net: -50 }
     ]));
     localStorage.setItem('golf-setups', JSON.stringify({
       list: [normalizeSetup({ id: 'g', name: 'Goldberg 5', first: 5, second: 5, overall: 5, junk: 2 })],
@@ -2725,8 +2725,8 @@ test('Setup buttons, start hole, and the scoring row', async ({ page }) => {
   await shot(page, 'start-and-date');
   await page.evaluate(() => {
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
-      { name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
+      { id: 'NS', name: 'Ned S', initials: 'NS', tee: 'Blue', hcp: '0', box: false }
     ];
     draw();
     startHole();
@@ -2848,7 +2848,7 @@ test('Junk rows expand one player and keep the carried greenie total', async ({ 
     const ids = ['TL', 'GS', 'SC', 'LB', 'AM'];
     const names = ['Topper Larsen', 'Gina Smith', 'Sam Chen', 'Lee Brown', 'Amy Moore'];
     currentCourse = 'Wood Ranch';
-    players = ids.map((id, i) => ({ name: names[i], initials: id, tee: 'Blue', hcp: '0', box: id === 'TL' || id === 'GS' }));
+    players = ids.map((id, i) => ({ id: id, name: names[i], initials: id, tee: 'Blue', hcp: '0', box: id === 'TL' || id === 'GS' }));
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
     holeScores = holePlayers.map(() => pars.slice());
     holeMarks = holePlayers.map(() => freshMarks());
@@ -2886,9 +2886,9 @@ test('Card picker outlines each side and grays the rest', async ({ page }) => {
     const pars = courses['Wood Ranch'].par.slice();
     currentCourse = 'Wood Ranch';
     players = [
-      { name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
-      { name: 'Gina Smith', initials: 'GS', tee: 'Blue', hcp: '0', box: false },
-      { name: 'Lee Brown', initials: 'LB', tee: 'Blue', hcp: '0', box: false }
+      { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '0', box: false },
+      { id: 'GS', name: 'Gina Smith', initials: 'GS', tee: 'Blue', hcp: '0', box: false },
+      { id: 'LB', name: 'Lee Brown', initials: 'LB', tee: 'Blue', hcp: '0', box: false }
     ];
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
     holeScores = holePlayers.map(() => pars.slice());
@@ -2984,7 +2984,7 @@ test('The score name uses a short date and the autosave line is a chip', async (
     const date = document.getElementById('roundDate');
     if (date) date.value = roundDate;
     roundName = '';
-    players = ['TL', 'GS', 'LB', 'AM', 'SC'].map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
+    players = ['TL', 'GS', 'LB', 'AM', 'SC'].map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
     holeScores = holePlayers.map(freshScores);
     holeMarks = holePlayers.map(freshMarks);
@@ -3019,7 +3019,7 @@ test('Home shows the app version from the same string as the cache', async ({ pa
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const cache = (sw.match(/const CACHE = '([^']+)'/) || [])[1];
   const app = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
-  expect(cache).toBe('golf-v44');
+  expect(cache).toBe('golf-v45');
   expect(app).toBe(cache);
   await page.evaluate(() => showScreen('gate'));
   const line = page.locator('#appVersion');
@@ -3033,7 +3033,7 @@ test('match buttons switch the outlined sides', async ({ page }) => {
     const pars = courses['Wood Ranch'].par.slice();
     currentCourse = 'Wood Ranch';
     const ids = ['TL', 'GS', 'LB', 'AM', 'SC'];
-    players = ids.map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
+    players = ids.map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
     holeScores = holePlayers.map(() => pars.slice());
     holeMarks = holePlayers.map(() => freshMarks());
@@ -3207,7 +3207,7 @@ test('Card match buttons use both sides of the pairing', async ({ page }) => {
     const pars = courses['Wood Ranch'].par.slice();
     currentCourse = 'Wood Ranch';
     const ids = ['TL', 'GS', 'LB', 'AM', 'SC'];
-    players = ids.map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'TL' || id === 'GS' }));
+    players = ids.map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'TL' || id === 'GS' }));
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
     holeScores = holePlayers.map(() => pars.slice());
     holeMarks = holePlayers.map(() => freshMarks());
@@ -3257,7 +3257,7 @@ test('plus and minus still set par, birdie, bogey, eagle, and double', async ({ 
   await page.evaluate(() => {
     const pars = courses['Wood Ranch'].par.slice();
     currentCourse = 'Wood Ranch';
-    players = ['AB', 'CD'].map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
+    players = ['AB', 'CD'].map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
     holeScores = holePlayers.map(() => pars.map(() => null));
     holeMarks = holePlayers.map(() => freshMarks());
@@ -3288,7 +3288,7 @@ test('More opens junk chips for that player and shows a count', async ({ page })
   await page.evaluate(() => {
     const pars = courses['Wood Ranch'].par.slice();
     currentCourse = 'Wood Ranch';
-    players = ['AB', 'CD'].map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
+    players = ['AB', 'CD'].map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
     holeScores = holePlayers.map(() => pars.map(() => null));
     holeScores[0][0] = 4; holeScores[1][0] = 5;
@@ -3324,7 +3324,7 @@ test('shorthand scores preview mistakes and apply only on tap', async ({ page })
   await page.evaluate(() => {
     const pars = courses['Wood Ranch'].par.slice();
     currentCourse = 'Wood Ranch';
-    players = ['AB', 'CD'].map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
+    players = ['AB', 'CD'].map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
     holeScores = holePlayers.map(() => pars.map(() => null));
     holeMarks = holePlayers.map(() => freshMarks());
@@ -3359,7 +3359,7 @@ test('v39 review screens', async ({ page }) => {
     currentCourse = 'Wood Ranch';
     const ids = ['TL', 'GS', 'LB', 'AM', 'SC'];
     const full = { TL: 'Topper Larsen', GS: 'Gina Smith', LB: 'Lee Brown', AM: 'Amy Moore', SC: 'Sam Chen' };
-    players = ids.map(id => ({ name: full[id], initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
+    players = ids.map(id => ({ id: id, name: full[id], initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
     draw();
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
     holeScores = holePlayers.map(() => pars.map(() => null));
@@ -3449,7 +3449,7 @@ test('v39 review screens', async ({ page }) => {
   await page.evaluate(() => {
     const pars = courses['Wood Ranch'].par.slice();
     const ids = ['TL', 'GS', 'LB', 'AM', 'SC'];
-    players = ids.map(id => ({ name: id, initials: id, tee: 'Blue', hcp: id === 'LB' ? '2' : id === 'AM' ? '14' : id === 'GS' ? '10' : id === 'SC' ? '8' : '6', box: id === 'LB' || id === 'AM' }));
+    players = ids.map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: id === 'LB' ? '2' : id === 'AM' ? '14' : id === 'GS' ? '10' : id === 'SC' ? '8' : '6', box: id === 'LB' || id === 'AM' }));
     draw();
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: p.hcp, box: !!p.box }));
     const gross = [[5,6,4,6,5],[6,7,5,7,6],[4,3,3,4,3],[4,5,4,6,5],[5,6,4,5,4],[5,6,5,6,5],[3,4,3,3,4],[4,5,4,5,4],[5,5,4,6,5]];
@@ -3479,7 +3479,7 @@ test('score bar lists every press and Nassau names the format', async ({ page })
     const pars = courses['Wood Ranch'].par.slice();
     currentCourse = 'Wood Ranch';
     const ids = ['TL', 'NS', 'AB', 'CD'];
-    players = ids.map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
+    players = ids.map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
     draw();
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
     holeScores = holePlayers.map(() => pars.map(() => null));
@@ -3517,7 +3517,7 @@ test('score bar lists every press and Nassau names the format', async ({ page })
     const pars = courses['Wood Ranch'].par.slice();
     const ids = ['TL', 'GS', 'LB', 'AM', 'SC'];
     const full = { TL: 'Topper Larsen', GS: 'Gina Smith', LB: 'Lee Brown', AM: 'Amy Moore', SC: 'Sam Chen' };
-    players = ids.map(id => ({ name: full[id], initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
+    players = ids.map(id => ({ id: id, name: full[id], initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
     draw();
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
     holeScores = holePlayers.map(() => pars.map(() => null));
@@ -3565,7 +3565,7 @@ test('card selector is one row, partners stay together, and presses restart each
     currentCourse = 'Wood Ranch';
     const ids = ['TL', 'GS', 'LB', 'AM', 'SC'];
     const full = { TL: 'Topper Larsen', GS: 'Gina Smith', LB: 'Lee Brown', AM: 'Amy Moore', SC: 'Sam Chen' };
-    players = ids.map(id => ({ name: full[id], initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
+    players = ids.map(id => ({ id: id, name: full[id], initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
     draw();
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
     holeScores = holePlayers.map(() => pars.map(() => null));
@@ -3664,7 +3664,7 @@ test('card selector is one row, partners stay together, and presses restart each
   await shot(page, 'v40-bar-h12-five');
   await page.evaluate(() => {
     const ids = ['LB', 'AM', 'TL', 'GS'];
-    players = ids.map(id => ({ name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
+    players = ids.map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
     draw();
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
     amounts = {};
@@ -3917,6 +3917,87 @@ test('offline reload loads the app from the cache', async ({ page }) => {
   expect(css).toBeTruthy();
   expect(css.transferSize).toBe(0);
   await page.context().setOffline(false);
+});
+
+test('two players with the same initials keep separate scores and money', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    players = [
+      { id: 'p_a', name: 'Player A', initials: 'AB', tee: 'Blue', hcp: '0', box: false },
+      { id: 'p_b', name: 'Player B', initials: 'AB', tee: 'Blue', hcp: '8', box: false },
+      { id: 'p_c', name: 'Player C', initials: 'CD', tee: 'Blue', hcp: '0', box: false }
+    ];
+    holePlayers = players.map(p => ({ id: p.id, initials: p.initials, name: p.name, tee: p.tee, hcp: p.hcp, box: false }));
+    holeScores = holePlayers.map(() => pars.slice());
+    holeScores[0][0] = 4;
+    holeScores[1][0] = 6;
+    holeScores[2][0] = 5;
+    holeMarks = holePlayers.map(() => freshMarks());
+    holeMarks[0][2].KP = 1;
+    const bet = { on: true, first: 5, second: 5, overall: 5, press: 5, pressFront: 5, pressBack: 5, pressDown: 2, autoPress: false, pressMode: 'manual', player: { p_a: 3, p_b: 3, p_c: 3 }, offers: [], manual: [] };
+    amounts = {};
+    matchNames().side.forEach(name => {
+      amounts[name] = Object.assign({}, bet, {
+        player: { p_a: 3, p_b: 3, p_c: 3 },
+        offers: name.indexOf('p_a vs') === 0 ? [{ from: 2, by: 'a', status: 'yes' }] : []
+      });
+    });
+    junkTypes.greenie.on = true;
+    roundStop = null;
+    holeNo = 0;
+    startAt = 0;
+    playedThru = 17;
+    ninesPlayed = null;
+    syncPlayedNines();
+    showScreen('score');
+    drawHole();
+  });
+  const names = await page.locator('#scores .who').allInnerTexts();
+  expect(names[0]).toContain('(AB)');
+  expect(names[1]).toContain('(AB2)');
+  expect(names[2]).toContain('(CD)');
+  await expect(page.locator('#scores .score').nth(0)).toHaveText('4');
+  await expect(page.locator('#scores .score').nth(1)).toHaveText('6');
+  const money = await page.evaluate(() => {
+    const sim = simulateMatch('p_a vs p_c', ['p_a'], ['p_c']);
+    const roll = lastSettle.roll;
+    return {
+      pressFrom: sim.legs.filter(l => l.kind === 'press').map(l => l.from),
+      greenie: kpForMatch(['p_a', 'p_b', 'p_c']),
+      roll: roll,
+      sum: Math.round((roll.p_a + roll.p_b + roll.p_c) * 100) / 100
+    };
+  });
+  expect(money.pressFrom).toContain(2);
+  expect(money.greenie.p_a).toBeGreaterThan(0);
+  expect(money.greenie.p_b || 0).toBe(0);
+  expect(money.sum).toBe(0);
+  expect(money.roll.p_a).not.toBe(money.roll.p_b);
+});
+
+test('a player keeps the same id after the name and initials change', async ({ page }) => {
+  const ids = await page.evaluate(() => {
+    players = [{ id: 'p_keep', name: 'Player A', initials: 'AB', tee: 'Blue', hcp: '3', box: false }];
+    holePlayers = [{ id: 'p_keep', initials: 'AB', name: 'Player A', tee: 'Blue', hcp: '3', box: false }];
+    holeScores = [courses['Wood Ranch'].par.slice()];
+    holeScores[0][0] = 5;
+    holeMarks = [freshMarks()];
+    players[0].name = 'Player E';
+    players[0].initials = 'EE';
+    holePlayers[0].name = 'Player E';
+    holePlayers[0].initials = 'EE';
+    const kept = ensurePlayerId(players[0]);
+    showScreen('score');
+    drawHole();
+    return { kept: kept, hole: holePlayers[0].id, score: holeScores[0][0], label: playerLabel(holePlayers[0]) };
+  });
+  expect(ids.kept).toBe('p_keep');
+  expect(ids.hole).toBe('p_keep');
+  expect(ids.score).toBe(5);
+  expect(ids.label).toBe('EE');
+  await expect(page.locator('#scores .who').first()).toContainText('(EE)');
+  await expect(page.locator('#scores .score').first()).toHaveText('5');
 });
 
 test('card mockups stay outside the app', async ({ page }) => {
