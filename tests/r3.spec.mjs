@@ -3019,7 +3019,7 @@ test('Home shows the app version from the same string as the cache', async ({ pa
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const cache = (sw.match(/const CACHE = '([^']+)'/) || [])[1];
   const app = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
-  expect(cache).toBe('golf-v41');
+  expect(cache).toBe('golf-v42');
   expect(app).toBe(cache);
   await page.evaluate(() => showScreen('gate'));
   const line = page.locator('#appVersion');
@@ -3856,6 +3856,62 @@ test('a failed save is visible, archives keep every round, and a file imports on
   const imported = await page.evaluate(() => ({ n: roundArchive().length, note: document.getElementById('savedNote').textContent }));
   expect(imported.n).toBe(1);
   expect(imported.note).toContain('already');
+});
+
+test('offline reload loads the app from the cache', async ({ page }) => {
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (navigator.serviceWorker.controller) return;
+    await new Promise(resolve => {
+      navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true });
+    });
+  });
+  await page.reload();
+  await page.waitForSelector('#newRound');
+  const cached = await page.evaluate(async () => {
+    const names = await caches.keys();
+    const files = [];
+    for (const name of names) {
+      const cache = await caches.open(name);
+      const keys = await cache.keys();
+      keys.forEach(req => files.push(name + ' ' + new URL(req.url).pathname.split('/').pop()));
+    }
+    return { controlled: !!navigator.serviceWorker.controller, files: files };
+  });
+  expect(cached.controlled).toBeTruthy();
+  expect(cached.files.some(item => item.indexOf('golf-v42') >= 0 && item.indexOf('styles.css') >= 0)).toBeTruthy();
+  expect(cached.files.some(item => item.indexOf('golf-v42') >= 0 && item.indexOf('index.html') >= 0)).toBeTruthy();
+  await page.context().setOffline(true);
+  expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+  const workerOffline = await page.evaluate(() => new Promise(resolve => {
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => resolve('timeout'), 3000);
+    channel.port1.onmessage = event => { clearTimeout(timer); resolve(event.data); };
+    navigator.serviceWorker.controller.postMessage({ type: 'golf-online' }, [channel.port2]);
+  }));
+  expect(workerOffline).toBe(true);
+  await page.reload();
+  await page.waitForSelector('#newRound');
+  const loaded = await page.evaluate(() => {
+    const nav = performance.getEntriesByType('navigation')[0];
+    const resources = performance.getEntriesByType('resource').map(entry => ({
+      name: entry.name.split('/').pop(),
+      transferSize: entry.transferSize
+    }));
+    return {
+      online: navigator.onLine,
+      background: getComputedStyle(document.body).backgroundColor,
+      nav: nav ? nav.transferSize : -1,
+      resources: resources
+    };
+  });
+  expect(loaded.online).toBe(false);
+  expect(loaded.background).toBe('rgb(231, 239, 230)');
+  expect(loaded.nav).toBe(0);
+  const css = loaded.resources.find(item => item.name === 'styles.css');
+  expect(css).toBeTruthy();
+  expect(css.transferSize).toBe(0);
+  await page.context().setOffline(false);
 });
 
 test('card mockups stay outside the app', async ({ page }) => {
