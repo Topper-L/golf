@@ -249,7 +249,7 @@ try {
 <script src="js/courses.js"></script>
 <script src="js/util.js"></script>
 <script>
-const APP_VERSION = 'golf-v44';
+const APP_VERSION = 'golf-v45';
 let currentCourse = 'Wood Ranch';
 let roundDate = localDateStr();
 let roundId = '';
@@ -334,8 +334,8 @@ function siAt(tee, h) {
   if (pair[1] && pair[1].holes.indexOf(h) >= 0) return raw * 2;
   return raw;
 }
-let defaultPlayer = { name:'Player A', initials:'A', tee:'Blue' };
-let players = [{ name:'Player A', initials:'A', tee:'Blue', hcp:'', box:false }];
+let defaultPlayer = { id: newPlayerId(), name:'Player A', initials:'A', tee:'Blue' };
+let players = [{ id: defaultPlayer.id, name:'Player A', initials:'A', tee:'Blue', hcp:'', box:false }];
 let amounts = {};
 let quickScores = false;
 let settleView = 'both';
@@ -424,15 +424,72 @@ function pairs(list) {
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) out.push(list[i] + '+' + list[j]);
   return out;
 }
+function newPlayerId() {
+  return 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+function isPlayerId(id) {
+  return String(id || '').indexOf('p_') === 0;
+}
+function canonPlayerId(s) {
+  s = String(s || '').trim();
+  if (s.indexOf('p_') === 0) return s;
+  if (s.indexOf('P_') === 0) return 'p_' + s.slice(2);
+  return s.toUpperCase();
+}
+function ensurePlayerId(p) {
+  if (!p) return '';
+  if (p.id) return p.id;
+  const initials = String(p.initials || '').toUpperCase();
+  if (initials && holePlayers.length) {
+    const hits = holePlayers.filter(h => {
+      const hInit = String(h.initials || '').toUpperCase();
+      return h.id && (hInit === initials || (!h.initials && !isPlayerId(h.id) && String(h.id).toUpperCase() === initials));
+    });
+    if (hits.length === 1) { p.id = hits[0].id; return p.id; }
+  }
+  if (initials) { p.id = initials; return p.id; }
+  p.id = newPlayerId();
+  return p.id;
+}
+function playerInitials(p) {
+  if (!p) return '';
+  if (p.initials) return String(p.initials).toUpperCase();
+  if (p.id) {
+    const setup = players.find(x => x !== p && x.id === p.id);
+    if (setup && setup.initials) return String(setup.initials).toUpperCase();
+  }
+  if (p.id && !isPlayerId(p.id)) return String(p.id).toUpperCase();
+  return '';
+}
+function labelPool(p) {
+  if (p && holePlayers.some(x => x.id && x.id === p.id)) return holePlayers;
+  if (p && players.some(x => x.id && x.id === p.id)) return players;
+  return holePlayers.length ? holePlayers : players;
+}
+function playerLabel(p) {
+  if (!p) return '';
+  const initials = playerInitials(p);
+  if (!initials) return String(p.id || '');
+  const group = labelPool(p).filter(x => playerInitials(x) === initials);
+  if (group.length < 2) return initials;
+  const idx = group.findIndex(x => x.id === p.id);
+  return idx <= 0 ? initials : initials + (idx + 1);
+}
+function findPlayer(id) {
+  if (id == null || id === '') return null;
+  const raw = String(id);
+  return holePlayers.find(x => x.id === raw) || players.find(x => x.id === raw) || holePlayers.find(x => x.id === canonPlayerId(raw)) || players.find(x => x.id === canonPlayerId(raw)) || null;
+}
 function matchNames() {
   const ready = players.filter(p => p.initials);
-  const box = ready.filter(p => p.box).map(p => p.initials);
-  const rest = ready.filter(p => !p.box).map(p => p.initials);
+  ready.forEach(ensurePlayerId);
+  const box = ready.filter(p => p.box).map(p => p.id);
+  const rest = ready.filter(p => !p.box).map(p => p.id);
   const boxLabel = box.length === 2 ? 'Box (' + box.join('+') + ')' : 'Box';
   const team = box.length === 2 ? pairs(rest).map(p => boxLabel + ' vs ' + p) : [];
   const side = [];
   ready.forEach((a, i) => ready.slice(i + 1).forEach(b => {
-    side.push(String(a.initials).toUpperCase() + ' vs ' + String(b.initials).toUpperCase());
+    side.push(a.id + ' vs ' + b.id);
   }));
   return { team, side, box };
 }
@@ -448,10 +505,10 @@ function drawBets() {
   const nPlayers = players.filter(p => p.initials).length;
   const status = document.getElementById('status');
   if (status && !status.dataset.lock) status.textContent = nPlayers >= 5
-    ? (m.box.length === 2 ? 'Box is ' + m.box.join('+') + '. Tap a match On to play it.' : 'Five players. Set Box On for two players, then tap each match On.')
+    ? (m.box.length === 2 ? 'Box is ' + m.box.map(id => playerLabel(findPlayer(id) || { id: id })).join('+') + '. Tap a match On to play it.' : 'Five players. Set Box On for two players, then tap each match On.')
     : 'Tap a match On to play it.';
   const names = m.team.concat(m.side);
-  const ids = players.filter(p => p.initials).map(p => String(p.initials).toUpperCase());
+  const ids = players.filter(p => p.initials).map(p => ensurePlayerId(p));
   const pressCols = pressFields();
   const betsEl = document.getElementById('bets');
   if (!betsEl) return;
@@ -472,8 +529,11 @@ function drawBets() {
     const amt = (f, value, label) => '<span class="b"><span class="bl">' + label + '</span><span class="amt"><button type="button" tabindex="-1" data-nudge="-1" aria-label="Decrease ' + label + '">−</button><input data-bet="' + eName + '" data-f="' + f + '" type="text" inputmode="decimal" value="' + value + '" aria-label="' + label + '"><button type="button" tabindex="-1" data-nudge="1" aria-label="Increase ' + label + '">+</button></span></span>';
     const mpBtn = '<button type="button" tabindex="-1" data-format="' + eName + '" class="' + (a.mp18 ? 'on' : '') + '">' + (a.mp18 ? '18-hole match' : 'Nassau') + '</button>';
     const mpStake = a.mp18 ? amt('mp', Number(a.mp) || 0, '18-hole') : '';
-    const junkBits = ids.map(id => '<span class="b"><span class="bl">Junk ' + esc(id) + '</span><span class="amt"><button type="button" tabindex="-1" data-nudge="-1" aria-label="Decrease junk">−</button><input data-bet="' + eName + '" data-p="' + esc(id) + '" type="text" inputmode="decimal" value="' + (a.player[id] || 0) + '" aria-label="Junk ' + esc(id) + '"><button type="button" tabindex="-1" data-nudge="1" aria-label="Increase junk">+</button></span></span>').join('');
-    return '<div class="matchcard" data-match="' + eName + '"><div class="matchhead"><span class="title">' + esc(name.replace(/ vs /g, ' v ')) + '</span><span class="tag muted" data-match-tag hidden></span></div><p class="hint" hidden></p><p class="povline" hidden></p><div class="brow">' +
+    const junkBits = ids.map(id => {
+      const label = playerLabel(findPlayer(id) || { id: id });
+      return '<span class="b"><span class="bl">Junk ' + esc(label) + '</span><span class="amt"><button type="button" tabindex="-1" data-nudge="-1" aria-label="Decrease junk">−</button><input data-bet="' + eName + '" data-p="' + esc(id) + '" type="text" inputmode="decimal" value="' + (a.player[id] || 0) + '" aria-label="Junk ' + esc(label) + '"><button type="button" tabindex="-1" data-nudge="1" aria-label="Increase junk">+</button></span></span>';
+    }).join('');
+    return '<div class="matchcard" data-match="' + eName + '"><div class="matchhead"><span class="title">' + esc(matchLabel(name)) + '</span><span class="tag muted" data-match-tag hidden></span></div><p class="hint" hidden></p><p class="povline" hidden></p><div class="brow">' +
       amt('first', a.first, '1st 9') + amt('second', a.second, '2nd 9') + amt('overall', a.overall, 'Overall') +
       amt(pressCols[0], a[pressCols[0]], '1st 9 press') + amt(pressCols[1], a[pressCols[1]], '2nd 9 press') +
       amt('pressDown', a.pressDown, 'Down') + mpStake + '</div><div class="matchtools"><button type="button" tabindex="-1" data-bet="' + eName + '" class="' + (a.on ? 'on' : '') + '">' + (a.on ? 'On' : 'Off') +
@@ -501,13 +561,14 @@ function defaultJunkNumber() {
   return isFinite(n) ? n : 3;
 }
 function playerJunkForId(id) {
-  const p = players.find(x => String(x.initials || '').toUpperCase() === String(id || '').toUpperCase());
+  const key = canonPlayerId(id);
+  const p = players.find(x => x.id === id || x.id === key);
   if (p && p.junk != null && p.junk !== '' && isFinite(Number(p.junk))) return Number(p.junk);
   return defaultJunkNumber();
 }
 function playerJunkValue(p) {
   if (p && p.junk != null && p.junk !== '' && isFinite(Number(p.junk))) return Number(p.junk);
-  const id = String((p && p.initials) || '').toUpperCase();
+  const id = p && p.id ? p.id : '';
   const vals = [];
   if (id) Object.keys(amounts).forEach(name => {
     const bet = amounts[name];
@@ -521,7 +582,7 @@ function setPlayerJunk(i, value) {
   if (!p) return;
   const n = Math.max(0, Number(value) || 0);
   p.junk = n;
-  const id = String(p.initials || '').toUpperCase();
+  const id = ensurePlayerId(p);
   if (!id) return;
   Object.keys(amounts).forEach(name => {
     if (!amounts[name]) return;
@@ -641,7 +702,7 @@ function syncActiveHandicaps() {
   if (!holePlayers.length) return false;
   let changed = false;
   holePlayers.forEach(hp => {
-    const p = players.find(x => String(x.initials || '').toUpperCase() === hp.id);
+    const p = players.find(x => x.id === hp.id) || players.find(x => !x.id && String(x.initials || '').toUpperCase() === hp.id && players.filter(y => String(y.initials || '').toUpperCase() === hp.id).length === 1);
     if (!p) return;
     const next = normalizeHcp(p.hcp);
     if (next == null || String(hp.hcp) === next) return;
@@ -769,7 +830,7 @@ function junkGridHtml() {
   const body = lines.map(row => {
     const open = junkOpenPlayer === row.p.id;
     const detail = open ? '<div class="jdetail">' + row.lines.types.map(t => '<div class="jtype"><span class="jtname">' + esc(t.name) + '</span><span class="jtholes">' + esc(t.holes.map(h => h.label).join(', ')) + '</span><span class="jtamt">' + cashText(t.total) + '</span></div>').join('') + '</div>' : '';
-    return '<div class="jplayer' + (open ? ' open' : '') + '"><button type="button" data-junk-player="' + esc(row.p.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '"><span class="jwho">' + esc(row.p.id) + '</span><span class="jtot">' + cashText(row.lines.total) + '</span></button>' + detail + '</div>';
+    return '<div class="jplayer' + (open ? ' open' : '') + '"><button type="button" data-junk-player="' + esc(row.p.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '"><span class="jwho">' + esc(playerLabel(row.p)) + '</span><span class="jtot">' + cashText(row.lines.total) + '</span></button>' + detail + '</div>';
   }).join('');
   return (any ? '' : guide) + '<div class="jplayers">' + body + '</div>';
 }
@@ -786,7 +847,7 @@ function paintJunkSheet() {
   const i = junkSheetPlayer;
   const p = holePlayers[i];
   if (!box || !p) return;
-  if (title) title.textContent = 'Junk on this hole · ' + p.id;
+  if (title) title.textContent = 'Junk on this hole · ' + playerLabel(p);
   const par3 = courseData().par[holeNo] === 3;
   const mark = (holeMarks[i] && holeMarks[i][holeNo]) || blankMark();
   const hint = document.getElementById('junkSheetHint');
@@ -801,7 +862,7 @@ function paintJunkSheet() {
   const chipRow = '<div class="junk-chips">' + JUNK_DEFS.filter(d => !d.auto && typeOn(d.id)).map(d => {
     const on = d.kp ? Number(mark.KP) > 0 : Number(mark[d.id]) > 0;
     return '<button type="button" data-chip="' + d.id + '" class="' + (on ? 'on' : '') + '">' + esc(d.name) + '</button>';
-  }).join('') + '</div><p class="sheet-note">Tap a chip to credit ' + esc(p.id) + '. Tap it again to remove.</p>';
+  }).join('') + '</div><p class="sheet-note">Tap a chip to credit ' + esc(playerLabel(p)) + '. Tap it again to remove.</p>';
   const buttons = JUNK_DEFS.filter(d => !d.auto && typeOn(d.id)).map(def => {
     if (def.kp) {
       const on = mark.KP > 0;
@@ -913,7 +974,7 @@ if (dJunkEl) dJunkEl.addEventListener('change', () => {
     if (!amounts[name].player) amounts[name].player = {};
     players.filter(p => p.initials).forEach(p => {
       p.junk = junk;
-      amounts[name].player[String(p.initials).toUpperCase()] = junk;
+      amounts[name].player[ensurePlayerId(p)] = junk;
     });
   });
   draw();
@@ -1002,7 +1063,7 @@ document.getElementById('players').onclick = e => {
   if (remove) {
     syncPlayers();
     players.splice(Number(remove.dataset.remove), 1);
-    if (!players.length) players.push({ name:'', initials:'', tee:defaultTee(), hcp:'', box:false });
+    if (!players.length) players.push({ id: newPlayerId(), name:'', initials:'', tee:defaultTee(), hcp:'', box:false });
     draw();
   }
 };
@@ -1179,7 +1240,7 @@ if (pressSetupCapEl) pressSetupCapEl.onchange = () => {
 function matchCarriesSetup(a, form) {
   if (!a || !form || matchDiffers(a, form)) return false;
   const junk = Number(form.junk) || 0;
-  const ids = players.filter(p => p.initials).map(p => String(p.initials).toUpperCase());
+  const ids = players.filter(p => p.initials).map(p => ensurePlayerId(p));
   return ids.every(id => a.player && a.player[id] != null && sameNum(a.player[id], junk));
 }
 function paintZeroBets() {
@@ -1230,7 +1291,7 @@ function seedMatch(on) {
   }
   try {
     players.filter(p => p.initials).forEach(p => {
-      bet.player[String(p.initials).toUpperCase()] = playerJunkForId(p.initials);
+      bet.player[ensurePlayerId(p)] = playerJunkForId(ensurePlayerId(p));
     });
   } catch (e) {}
   return bet;
@@ -1386,7 +1447,7 @@ function matchDiffers(a, s) {
 }
 function overrideIds(a) {
   const base = defaultJunkNumber();
-  return players.filter(p => p.initials).map(p => String(p.initials).toUpperCase()).filter(id => a && a.player && a.player[id] != null && !sameNum(a.player[id], base));
+  return players.filter(p => p.initials).map(p => ensurePlayerId(p)).filter(id => a && a.player && a.player[id] != null && !sameNum(a.player[id], base));
 }
 function anyChangedMatch() {
   const s = selectedSetup();
@@ -1402,14 +1463,15 @@ function formDiverges() {
 function setupTag(name) { return String(name || '').replace(/\s+setup$/i, '').toUpperCase(); }
 function playerOverrideText(id) {
   const base = defaultJunkNumber();
-  const p = players.find(x => String(x.initials || '').toUpperCase() === String(id || '').toUpperCase());
+  const key = canonPlayerId(id);
+  const p = players.find(x => x.id === id || x.id === key);
   let rate = null;
   if (p && p.junk != null && p.junk !== '' && isFinite(Number(p.junk))) rate = Number(p.junk);
   else {
     try { const cr = configuredJunkRate(id); if (!sameNum(cr, base)) rate = cr; } catch (e) {}
   }
   if (rate == null || sameNum(rate, base)) return '';
-  return String(id) + ' ' + dollarText(rate);
+  return playerLabel(p || findPlayer(id) || { id: id, initials: id }) + ' ' + dollarText(rate);
 }
 function paintSetupFlags() {
   const mode = document.getElementById('dPressMode');
@@ -1598,7 +1660,7 @@ function paintMatchCards() {
     }
     if (line) {
       line.hidden = !ovs.length;
-      line.innerHTML = ovs.length ? ovs.map(id => '<span class="povchip">' + esc(id) + ' ' + dollarText(Number(a.player[id]) || 0) + '</span>').join('') : '';
+      line.innerHTML = ovs.length ? ovs.map(id => '<span class="povchip">' + esc(playerLabel(findPlayer(id) || { id: id, initials: id })) + ' ' + dollarText(Number(a.player[id]) || 0) + '</span>').join('') : '';
     }
     const cols = pressFields();
     card.querySelectorAll('input[data-f]').forEach(input => {
@@ -1853,7 +1915,7 @@ const defaultsEl = document.getElementById('defaults');
 if (defaultsEl) defaultsEl.addEventListener('input', () => refreshSetupChrome());
 document.getElementById('add').onclick = () => {
   syncPlayers();
-  players.push(players.length ? { name:'', initials:'', tee:defaultTee(), hcp:'', box:false } : { ...defaultPlayer, tee:defaultTee(), hcp:'', box:false });
+  players.push(players.length ? { id: newPlayerId(), name:'', initials:'', tee:defaultTee(), hcp:'', box:false } : { id: defaultPlayer.id || newPlayerId(), name: defaultPlayer.name, initials: defaultPlayer.initials, tee: defaultTee(), hcp:'', box:false });
   draw();
 };
 document.getElementById('resume').onclick = () => {
@@ -1862,7 +1924,7 @@ document.getElementById('resume').onclick = () => {
   if (!holePlayers.length) { showScreen('setup'); return; }
   let missingHcp = false;
   holePlayers.forEach(hp => {
-    const p = players.find(x => String(x.initials).toUpperCase() === hp.id);
+    const p = players.find(x => x.id === hp.id) || players.find(x => !x.id && String(x.initials || '').toUpperCase() === hp.id && players.filter(y => String(y.initials || '').toUpperCase() === hp.id).length === 1);
     if (!p) {
       if (String(hp.hcp == null ? '' : hp.hcp).trim() === '') missingHcp = true;
       return;
@@ -1954,7 +2016,7 @@ function copyBets() {
     bet.maxPresses = setupCap && Number(setupCap.maxPresses) >= 1 ? Number(setupCap.maxPresses) : null;
     bet.on = stayOn;
     if (!bet.player) bet.player = {};
-    players.filter(p => p.initials).forEach(p => { p.junk = junk; bet.player[String(p.initials).toUpperCase()] = junk; });
+    players.filter(p => p.initials).forEach(p => { p.junk = junk; bet.player[ensurePlayerId(p)] = junk; });
   });
   draw();
   document.getElementById('status').textContent = 'Copied ' + values.first + ' / ' + values.second + ' / ' + values.overall + ', press ' + values.pressFirst + ' on the 1st 9 and ' + values.pressSecond + ' on the 2nd 9, at ' + values.pressDown + ' down, junk ' + junk + ' into ' + list.length + ' matches. Values were copied. Matches stay as they are.';
@@ -2092,16 +2154,27 @@ function setStartHole(n) {
   persistSetup();
   paintNinePick();
 }
-function playerBook() { try { return JSON.parse(localStorage.getItem('golf-players') || '[]'); } catch (e) { return []; } }
+function playerBook() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem('golf-players') || '[]'); } catch (e) { list = []; }
+  if (!Array.isArray(list)) return [];
+  let changed = false;
+  list.forEach(b => {
+    if (!b || typeof b !== 'object') return;
+    if (!isPlayerId(b.id)) { b.id = newPlayerId(); changed = true; }
+  });
+  if (changed) savePlayerBook(list);
+  return list;
+}
 function savePlayerBook(list) { storeSet('golf-players', JSON.stringify(list), 'players'); }
 function rememberPlayers() {
   const book = playerBook();
   const now = Date.now();
   players.filter(p => p.name && p.initials).slice().reverse().forEach(p => {
     const key = p.name.trim().toLowerCase();
-    const i = book.findIndex(b => b.name.toLowerCase() === key);
+    const i = p.id ? book.findIndex(b => b.id === p.id) : book.findIndex(b => b.name.toLowerCase() === key);
     const prior = i >= 0 ? book[i] : {};
-    const rec = { name: p.name.trim(), initials: String(p.initials).toUpperCase(), hcp: String(p.hcp || '').trim() || prior.hcp || '', tee: p.tee || prior.tee || defaultTee(), used: now, uses: (prior.uses || 0) + 1 };
+    const rec = { id: ensurePlayerId(p) || (prior && prior.id) || newPlayerId(), name: p.name.trim(), initials: String(p.initials).toUpperCase(), hcp: String(p.hcp || '').trim() || prior.hcp || '', tee: p.tee || prior.tee || defaultTee(), used: now, uses: (prior.uses || 0) + 1 };
     if (i >= 0) book.splice(i, 1);
     book.unshift(rec);
   });
@@ -2131,7 +2204,7 @@ function drawSavedPlayers() {
     const here = inRound.indexOf(b.name.toLowerCase()) >= 0;
     const bal = Object.prototype.hasOwnProperty.call(totals, b.name) ? cashText(totals[b.name]) : '';
     const bits = [b.hcp, here ? 'In' : '', bal].filter(Boolean).join(' · ');
-    return '<div class="prow"><button type="button" data-add="' + esc(b.name) + '"><b>' + esc(b.initials) + '</b><span class="pname">' + esc(b.name) + '</span>' + (bits ? '<span class="phcp">' + esc(bits) + '</span>' : '') + '</button><button type="button" data-detail="' + esc(b.name) + '" aria-label="Edit ' + esc(b.name) + '">Edit</button></div>';
+    return '<div class="prow"><button type="button" data-add="' + esc(b.id) + '"><b>' + esc(b.initials) + '</b><span class="pname">' + esc(b.name) + '</span>' + (bits ? '<span class="phcp">' + esc(bits) + '</span>' : '') + '</button><button type="button" data-detail="' + esc(b.id) + '" aria-label="Edit ' + esc(b.name) + '">Edit</button></div>';
   };
   if (!book.length) { list.innerHTML = '<p>No saved players yet.</p>'; paintPlayerDetail(); return; }
   if (!recent.length && !rest.length) { list.innerHTML = '<p>No players match.</p>'; paintPlayerDetail(); return; }
@@ -2144,7 +2217,7 @@ function drawSavedPlayers() {
 function paintPlayerDetail() {
   const box = document.getElementById('playerDetail');
   if (!box) return;
-  const rec = playerBook().find(b => b.name === playerDetailName);
+  const rec = playerBook().find(b => b.id === playerDetailName);
   if (!rec) { box.hidden = true; box.innerHTML = ''; return; }
   const tees = (courseData() && courseData().tees) || [];
   const tee = validTee(rec.tee);
@@ -2193,7 +2266,7 @@ function showHandicapNote(missingHcp) {
 function startHole() {
   syncPlayers();
   syncBets();
-  if (players[0] && players[0].initials) defaultPlayer = { name: players[0].name, initials: players[0].initials, tee: validTee(players[0].tee) };
+  if (players[0] && players[0].initials) defaultPlayer = { id: ensurePlayerId(players[0]), name: players[0].name, initials: players[0].initials, tee: validTee(players[0].tee) };
   let missing = false;
   players.forEach(p => {
     if (p.initials && String(p.hcp == null ? '' : p.hcp).trim() === '') missing = true;
@@ -2202,7 +2275,7 @@ function startHole() {
     const empty = String(players[el.dataset.i].hcp == null ? '' : players[el.dataset.i].hcp).trim() === '';
     el.classList.toggle('need', empty);
   });
-  const next = players.filter(p => p.initials).map(p => ({ id: String(p.initials).toUpperCase(), name: String(p.name || '').trim(), tee: validTee(p.tee), hcp: p.hcp || '0', box: !!p.box }));
+  const next = players.filter(p => p.initials).map(p => ({ id: ensurePlayerId(p), initials: String(p.initials).toUpperCase(), name: String(p.name || '').trim(), tee: validTee(p.tee), hcp: p.hcp || '0', box: !!p.box }));
   if (next.length < 2) { noteSave('Add at least 2 players to start scoring.', true); return; }
   noteSave('');
   const same = holePlayers.length === next.length && holePlayers.every((p, i) => p.id === next[i].id);
@@ -2721,7 +2794,7 @@ function playoffShown(id, h, gross) {
   return n - ownStrokes(i, h);
 }
 function cardFirstName(p) {
-  const setup = players.find(x => String(x.initials || '').toUpperCase() === p.id);
+  const setup = players.find(x => x.id === p.id) || players.find(x => !p.initials && String(x.initials || '').toUpperCase() === p.id);
   const full = String((p && p.name) || (setup && setup.name) || '').trim();
   const first = full.split(/\s+/)[0] || '';
   if (!first || first.toUpperCase() === String(p.id || '').toUpperCase()) return '';
@@ -2729,7 +2802,7 @@ function cardFirstName(p) {
 }
 function cardWhoHtml(p, extra, style) {
   const hcp = hcpLabel(p);
-  return '<th class="who' + (extra ? ' ' + extra : '') + '"' + (style || '') + '>' + esc(p.id) + (hcp ? '<span class="short">HCP ' + esc(hcp) + '</span>' : '') + '</th>';
+  return '<th class="who' + (extra ? ' ' + extra : '') + '"' + (style || '') + '>' + esc(playerLabel(p)) + (hcp ? '<span class="short">HCP ' + esc(hcp) + '</span>' : '') + '</th>';
 }
 function holeLow(board, h) {
   const mark = {};
@@ -2775,7 +2848,7 @@ function sideBox(cls, edge) {
 }
 function cardLabHtml(p) {
   const hcp = hcpLabel(p);
-  return '<th class="lab">' + esc(p.id) + (hcp ? '<span class="short">HCP ' + esc(hcp) + '</span>' : '') + '</th>';
+  return '<th class="lab">' + esc(playerLabel(p)) + (hcp ? '<span class="short">HCP ' + esc(hcp) + '</span>' : '') + '</th>';
 }
 function playoffCardHtml(boards) {
   const list = boards || [];
@@ -2808,7 +2881,7 @@ function playoffCardHtml(boards) {
   return parts;
 }
 function playoffForm(name, ids, hole, index) {
-  const inputs = ids.map(id => id + ' <input data-pid="' + esc(id) + '" type="number" inputmode="numeric" aria-label="' + esc(id) + ' playoff">').join(' ');
+  const inputs = ids.map(id => playerLabel(findPlayer(id) || { id: id }) + ' <input data-pid="' + esc(id) + '" type="number" inputmode="numeric" aria-label="' + esc(playerLabel(findPlayer(id) || { id: id })) + ' playoff">').join(' ');
   return '<div class="playoff" data-match="' + esc(name) + '" data-hole="' + hole + '"><p><b>Playoff hole ' + playoffHoleNo(index) + '</b></p><p>' + inputs + ' <button type="button" data-playoff-post>Enter hole</button></p></div>';
 }
 function junkPersonNets(a, b, junkOf) {
@@ -2865,7 +2938,7 @@ function junkStandingHtml(a, b, matchIds, bet) {
     const items = junkHoleItems(i, matchIds);
     const net = nets[id] || 0;
     if (!net && !items.length) return;
-    rows.push('<p class="junkwho">' + esc(id) + ' ' + cashText(net) + '</p>');
+    rows.push('<p class="junkwho">' + esc(playerLabel(findPlayer(id) || { id: id })) + ' ' + cashText(net) + '</p>');
     if (items.length) rows.push('<p class="junkdetail">' + esc(items.join(', ')) + '</p>');
   });
   if (!rows.length) return '';
@@ -2887,18 +2960,34 @@ function sidesOf(name) {
   const box = holePlayers.filter(p => p.box).map(p => p.id);
   const isBox = name.indexOf('Box') === 0;
   const parts = name.split(' vs ');
-  const a = isBox ? box : [String(parts[0] || '').trim().toUpperCase()];
-  const b = isBox ? String(parts[1] || '').split('+').map(s => s.trim().toUpperCase()).filter(Boolean) : [String(parts[1] || '').trim().toUpperCase()];
+  const a = isBox ? box : [canonPlayerId(parts[0])];
+  const b = isBox ? String(parts[1] || '').split('+').map(canonPlayerId).filter(Boolean) : [canonPlayerId(parts[1])];
   return { a: a, b: b, isBox: isBox };
 }
 function teamTag(ids) {
-  const list = (ids || []).map(id => String(id || '').trim().toUpperCase()).filter(Boolean);
+  const list = (ids || []).map(id => {
+    const p = findPlayer(id);
+    return p ? playerLabel(p) : canonPlayerId(id);
+  }).filter(Boolean);
   if (!list.length) return '';
   if (list.every(id => id.length === 1)) return list.join('');
   return list.join('+');
 }
+function matchLabel(name) {
+  const parts = String(name || '').split(' vs ');
+  const left = String(parts[0] || '');
+  const right = teamTag(String(parts[1] || '').split('+').map(canonPlayerId));
+  if (left.indexOf('Box') === 0) {
+    const inner = left.replace(/^Box \(/, '').replace(/\)$/, '').split('+').map(canonPlayerId);
+    return 'Box (' + teamTag(inner) + ') v ' + right;
+  }
+  return teamTag([canonPlayerId(left)]) + ' v ' + right;
+}
 function payJoin(ids) {
-  return (ids || []).map(id => String(id || '').trim().toUpperCase()).filter(Boolean).join('+');
+  return (ids || []).map(id => {
+    const p = findPlayer(id);
+    return p ? playerLabel(p) : canonPlayerId(id);
+  }).filter(Boolean).join('+');
 }
 function teamMoneyLine(losers, winners, eachAmt, summary) {
   const per = Math.round((Number(eachAmt) || 0) * 100) / 100;
@@ -3824,11 +3913,10 @@ function holeStanding() {
   try { const m = matchNames(); names = m.team.concat(m.side).filter(matchIsOn); } catch (e) { return '<p>' + e.message + '</p>'; }
   if (!names.length) return '<p>No matches on.</p>';
   return names.map(name => {
-    const box = holePlayers.filter(p => p.box).map(p => p.id);
-    const isBox = name.indexOf('Box') === 0;
-    const parts = name.split(' vs ');
-    const a = isBox ? box : [String(parts[0] || '').trim().toUpperCase()];
-    const b = isBox ? String(name.split(' vs ')[1] || '').split('+').map(s => s.trim().toUpperCase()) : [String(parts[1] || '').trim().toUpperCase()];
+    const sides = sidesOf(name);
+    const a = sides.a;
+    const b = sides.b;
+    const isBox = sides.isBox;
     const matchIds = a.concat(b);
     const betEarly = amountFor(name) || {};
     if (betEarly.mp18) {
@@ -3959,11 +4047,10 @@ function settle() {
   const roll = {};
   holePlayers.forEach(p => { roll[p.id] = 0; });
   const lines = names.map(name => {
-    const box = holePlayers.filter(p => p.box).map(p => p.id);
-    const isBox = name.indexOf('Box') === 0;
-    const parts = name.split(' vs ');
-    const a = isBox ? box : [String(parts[0] || '').trim().toUpperCase()];
-    const b = isBox ? String(name.split(' vs ')[1] || '').split('+').map(s => s.trim().toUpperCase()) : [String(parts[1] || '').trim().toUpperCase()];
+    const sides = sidesOf(name);
+    const a = sides.a;
+    const b = sides.b;
+    const isBox = sides.isBox;
     const teamMatchEarly = a.length > 1 && b.length > 1;
     if (roundStop && roundStop.mode === 'cancel') {
       return { name: name, html: '<p>' + esc(shortMatch(name)) + ' cancelled.</p>', owed: 0, a: a, b: b, teamMatch: teamMatchEarly };
@@ -4123,7 +4210,7 @@ function settle() {
     const chunks = lines.map(line => line.byPlayer && line.byPlayer[p.id]).filter(Boolean).join('');
     const ov = playerOverrideText(p.id);
     const ovHtml = ov ? '<p class="comp junk-ov">' + esc(ov) + '</p>' : '';
-    return '<button type="button" class="player-fold" data-player-fold="' + esc(p.id) + '">' + esc(p.id) + ' ' + cashText(roll[p.id] || 0) + '</button><div class="section-body' + (open ? '' : ' collapsed') + '" id="fold-' + esc(p.id) + '">' + ovHtml + (chunks || '<p class="comp">No matches.</p>') + '</div>';
+    return '<button type="button" class="player-fold" data-player-fold="' + esc(p.id) + '">' + esc(playerLabel(p)) + ' ' + cashText(roll[p.id] || 0) + '</button><div class="section-body' + (open ? '' : ' collapsed') + '" id="fold-' + esc(p.id) + '">' + ovHtml + (chunks || '<p class="comp">No matches.</p>') + '</div>';
   }).join('');
   const warn = warnings.length ? '<p class="miss-warn">' + esc(warnings.join('. ')) + '</p>' : '';
   const stopped = roundStop ? '<p class="stop-note">' + esc(stopPhrase(roundStop)) + '</p>' : '';
@@ -4552,7 +4639,7 @@ function drawHole() {
     });
     const full = String(p.name || '').trim();
     const first = full.split(/\s+/)[0] || '';
-    const who = first ? first + ' (' + p.id + ')' : p.id;
+    const who = first ? first + ' (' + playerLabel(p) + ')' : playerLabel(p);
     const hcp = hcpLabel(p) || String(p.hcp || '0');
     return '<div class="srow"><button type="button" class="sname" data-who="' + i + '"><span class="who">' + esc(who) + '</span> <span class="meta">HCP ' + esc(hcp) + ' · ' + esc(teeFullName(p.tee) || p.tee) + '</span></button>'
       + rels
@@ -4702,7 +4789,7 @@ function drawHole() {
       const vals = holePlayers.map((p, i) => ({ id: p.id, v: fn(i, h) })).filter(x => x.v != null);
       if (!vals.length) return '—';
       const best = Math.min(...vals.map(x => x.v));
-      const who = vals.filter(x => x.v === best).map(x => x.id).join('+');
+      const who = vals.filter(x => x.v === best).map(x => playerLabel(findPlayer(x.id) || { id: x.id })).join('+');
       return who + ' ' + best;
     };
     const holeRows = [];
@@ -4719,7 +4806,7 @@ function drawHole() {
       }).filter(Boolean);
       if (!tots.length) return '—';
       const best = Math.min(...tots.map(x => x.v));
-      const who = tots.filter(x => x.v === best).map(x => x.id).join('+');
+      const who = tots.filter(x => x.v === best).map(x => playerLabel(findPlayer(x.id) || { id: x.id })).join('+');
       return who + ' ' + best;
     };
     review.innerHTML = holeRows.length
@@ -4751,7 +4838,7 @@ function drawHole() {
             [p.id, partner.id].forEach(id => { shares[id] += amount * boxIds.length / 2; });
           });
         }
-        const noteFor = id => winPairs.filter(pair => boxIds.includes(id) || pair.some(op => op.id === id)).map(pair => pair.map(x => x.id).join('+')).join(', ');
+        const noteFor = id => winPairs.filter(pair => boxIds.includes(id) || pair.some(op => op.id === id)).map(pair => pair.map(x => playerLabel(findPlayer(x.id) || { id: x.id })).join('+')).join(', ');
         Object.keys(shares).forEach(id => {
           if (!shares[id]) return;
           const role = id === p.id ? type : (shares[id] > 0 ? type + ' split' : type + ' pay');
@@ -5209,6 +5296,7 @@ function loadSavedSetup() {
   if (setupPlayers) {
     players = setupPlayers.map(p => {
       const row = {
+        id: p.id || (p.initials ? String(p.initials).toUpperCase() : newPlayerId()),
         name: p.name || '',
         initials: p.initials || '',
         tee: validTee(p.tee),
@@ -5237,22 +5325,24 @@ function loadSavedSetup() {
     paintSetupFlags();
   }
   if (!cardPlayers) { syncPlayedNines(); return; }
-  const formIds = players.filter(p => p.initials).map(p => String(p.initials).toUpperCase()).join();
+  const formIds = players.filter(p => p.initials || p.id).map(p => p.id || String(p.initials).toUpperCase()).join();
   const cardIds = cardPlayers.map(p => p.id).join();
   if (formIds !== cardIds && setupPlayers) { syncPlayedNines(); return; }
   if (!setupPlayers) {
     players = cardPlayers.map(p => ({
-      name: p.id,
-      initials: p.id,
+      id: p.id,
+      name: p.name || playerInitials(p) || p.id,
+      initials: playerInitials(p),
       tee: validTee(p.tee),
       hcp: p.hcp != null ? String(p.hcp) : '',
       box: !!p.box
     }));
   }
   holePlayers = cardPlayers.map(p => {
-    const setupP = players.find(x => String(x.initials).toUpperCase() === p.id);
+    const setupP = players.find(x => x.id === p.id) || players.find(x => String(x.initials || '').toUpperCase() === p.id);
     return {
       id: p.id,
+      initials: p.initials || (setupP && setupP.initials) || playerInitials(p),
       name: p.name || (setupP && setupP.name) || '',
       tee: validTee(p.tee),
       hcp: (setupP && normalizeHcp(setupP.hcp)) || (p.hcp != null && String(p.hcp).trim() !== '' ? p.hcp : '0'),
@@ -5402,7 +5492,15 @@ function roundTeeNames(r) {
   return seen.join(' ');
 }
 function roundInitials(r) {
-  return ((r && r.players) || []).map(p => p.id).filter(Boolean).join(' ');
+  const list = (r && r.players) || [];
+  return list.map(p => {
+    const initials = playerInitials(p);
+    if (!initials) return String(p.id || '');
+    const group = list.filter(x => playerInitials(x) === initials);
+    if (group.length < 2) return initials;
+    const idx = group.findIndex(x => x.id === p.id);
+    return idx <= 0 ? initials : initials + (idx + 1);
+  }).filter(Boolean).join(' ');
 }
 function shortMonthDay(iso, withYear) {
   const s = String(iso || '').slice(0, 10);
@@ -5574,8 +5672,9 @@ document.getElementById('savedList').onclick = e => {
     quitChoice = '';
     resetScoreHistory();
     players = holePlayers.map(p => {
-      const book = playerBook().find(b => String(b.initials).toUpperCase() === String(p.id).toUpperCase());
-      return { name: (book && book.name) || p.id, initials: p.id, tee: validTee(p.tee), hcp: p.hcp || '0', box: !!p.box };
+      const initials = playerInitials(p);
+      const book = playerBook().find(b => b.id && b.id === p.id) || playerBook().find(b => initials && String(b.initials).toUpperCase() === initials);
+      return { id: p.id, name: (book && book.name) || p.name || initials || p.id, initials: initials, tee: validTee(p.tee), hcp: p.hcp || '0', box: !!p.box };
     });
     draw();
     drawBets();
@@ -5656,7 +5755,7 @@ if (deleteRoundBtn) deleteRoundBtn.onclick = () => {
   roundStop = null;
   quitChoice = '';
   resetScoreHistory();
-  players = [{ name: defaultPlayer.name, initials: defaultPlayer.initials, tee: defaultTee(), hcp: '', box: false }];
+  players = [{ id: defaultPlayer.id || newPlayerId(), name: defaultPlayer.name, initials: defaultPlayer.initials, tee: defaultTee(), hcp: '', box: false }];
   try { localStorage.removeItem('golf-card'); } catch (e) {}
   suppressAutoSave = false;
   draw();
@@ -5713,7 +5812,7 @@ document.getElementById('savedPlayers').onclick = e => {
   const delBtn = e.target.closest('#pdDelete');
   if (saveBtn || delBtn) {
     const book = playerBook();
-    const i = book.findIndex(b => b.name === playerDetailName);
+    const i = book.findIndex(b => b.id === playerDetailName);
     if (i < 0) { playerDetailName = ''; drawSavedPlayers(); return; }
     if (delBtn) {
       if (!window.confirm('Delete ' + book[i].name + ' from saved players?')) return;
@@ -5729,14 +5828,19 @@ document.getElementById('savedPlayers').onclick = e => {
     const tee = document.getElementById('pdTee').value;
     if (!name || !initials) return;
     const prior = book[i];
-    book[i] = { name: name, initials: initials, hcp: hcp, tee: tee, used: prior.used || Date.now(), uses: prior.uses || 0 };
+    book[i] = { id: prior.id || newPlayerId(), name: name, initials: initials, hcp: hcp, tee: tee, used: prior.used || Date.now(), uses: prior.uses || 0 };
     savePlayerBook(book);
     players.forEach(p => {
-      if (String(p.name || '').toLowerCase() === String(playerDetailName).toLowerCase()) {
+      if (p.id && p.id === prior.id) {
         p.name = name; p.initials = initials; p.hcp = hcp; p.tee = validTee(tee);
       }
     });
-    playerDetailName = name;
+    holePlayers.forEach(p => {
+      if (p.id && p.id === prior.id) {
+        p.name = name; p.initials = initials; p.hcp = hcp; p.tee = validTee(tee);
+      }
+    });
+    playerDetailName = prior.id;
     draw();
     return;
   }
@@ -5749,17 +5853,18 @@ document.getElementById('savedPlayers').onclick = e => {
   const add = e.target.closest('button[data-add]');
   if (!add) return;
   syncPlayers();
-  const rec = playerBook().find(b => b.name === add.dataset.add);
+  const rec = playerBook().find(b => b.id === add.dataset.add);
   if (!rec) return;
-  if (players.some(p => String(p.name || '').toLowerCase() === rec.name.toLowerCase())) return;
+  if (players.some(p => p.id === rec.id)) return;
   let i = players.findIndex(p => !p.name && !p.initials);
-  if (i < 0) { players.push({ name:'', initials:'', tee:defaultTee(), hcp:'', box:false }); i = players.length - 1; }
+  if (i < 0) { players.push({ id: newPlayerId(), name:'', initials:'', tee:defaultTee(), hcp:'', box:false }); i = players.length - 1; }
+  players[i].id = rec.id;
   players[i].name = rec.name;
   players[i].initials = rec.initials;
   players[i].hcp = rec.hcp || '';
   players[i].tee = validTee(rec.tee);
   const book = playerBook();
-  const bi = book.findIndex(b => b.name === rec.name);
+  const bi = book.findIndex(b => b.id === rec.id);
   if (bi >= 0) { book[bi].used = Date.now(); book[bi].uses = (book[bi].uses || 0) + 1; const moved = book.splice(bi, 1)[0]; book.unshift(moved); savePlayerBook(book); }
   draw();
 };
@@ -6229,9 +6334,8 @@ function parseCash(text) {
 }
 function playerMoneyKey(p) {
   if (!p) return '';
-  const name = String(p.name || '').trim();
-  if (name) return name;
-  return String(p.id || p.initials || '').trim();
+  if (p.id) return String(p.id);
+  return String(p.initials || '').trim();
 }
 function readRoundNets() {
   const nets = {};
@@ -6405,7 +6509,9 @@ function paintYearTotals() {
     return '<p class="yearhead">' + esc(year) + '</p>' + names.map(name => {
       const v = all[year].totals[name];
       const cls = v > 0 ? 'up' : v < 0 ? 'dn' : '';
-      return '<p class="runline" data-year="' + esc(year) + '" data-player="' + esc(name) + '"><span>' + esc(name) + '</span><span class="' + cls + '">' + cashText(v) + '</span></p>';
+      const who = findPlayer(name);
+      const shown = who && who.name ? who.name : (who ? playerLabel(who) : name);
+      return '<p class="runline" data-year="' + esc(year) + '" data-player="' + esc(name) + '"><span>' + esc(shown) + '</span><span class="' + cls + '">' + cashText(v) + '</span></p>';
     }).join('');
   }).join('');
 }
