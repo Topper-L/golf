@@ -1,6 +1,6 @@
 /* Network-first while online. Offline reads the versioned cache and never calls fetch. Bump CACHE to drop old copies. */
 /* Republish golf-v29. The Pages deploy for 5f18607 timed out in updating_pages. */
-const CACHE = 'golf-v46';
+const CACHE = 'golf-v47';
 const FILES = ['index.html', 'styles.css', 'js/courses.js', 'js/util.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', event => {

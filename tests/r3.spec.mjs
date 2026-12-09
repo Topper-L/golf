@@ -2211,7 +2211,7 @@ test('a fresh round leaves every match Off, and All Matches is an explicit tap',
     draw();
   });
   expect(await page.evaluate(() => amounts['TL vs WT'].on)).toBe(false);
-  await expect(page.locator('.matchcard button[data-bet]')).toHaveText('Off');
+  await expect(page.locator('.matchcard button[data-bet]')).toHaveText('Match Off');
   await page.evaluate(() => {
     players.push(
       { id: 'GS', name: 'Gina Smith', initials: 'GS', tee: 'Blue', hcp: '8', box: false },
@@ -2272,14 +2272,14 @@ test('only a tapped team match is charged after a Goldberg setup', async ({ page
     return m.team.concat(m.side).filter(name => amounts[name] && amounts[name].on);
   });
   expect(ons).toEqual([]);
-  await expect(page.locator('.matchcard[data-match="TL vs WT"] button[data-bet]')).toHaveText('Off');
+  await expect(page.locator('.matchcard[data-match="TL vs WT"] button[data-bet]')).toHaveText('Match Off');
   await expect(page.locator('.matchcard[data-match="TL vs WT"] .hint')).toHaveText('');
   const emptyPills = await page.locator('#bets .hint, #bets .povline, #bets [data-match-tag]').evaluateAll(els => els.filter(el => !el.textContent.trim()).map(el => el.getClientRects().length));
   expect(emptyPills.length).toBeGreaterThan(0);
   expect(emptyPills.every(n => n === 0)).toBe(true);
   const team = 'Box (TL+WT) vs GS+LB';
   await page.locator('.matchcard').filter({ hasText: team.replace(' vs ', ' v ') }).locator('button[data-bet]').click();
-  await expect(page.locator('.matchcard[data-match="TL vs WT"] button[data-bet]')).toHaveText('Off');
+  await expect(page.locator('.matchcard[data-match="TL vs WT"] button[data-bet]')).toHaveText('Match Off');
   await page.locator('.matchcard').first().evaluate(el => {
     const y = el.getBoundingClientRect().top + window.scrollY - 64;
     window.scrollTo(0, Math.max(0, y));
@@ -2437,7 +2437,7 @@ test('All Matches copies setup values, stays Off, and is green only while they m
   const apply = page.locator('#apply');
   await expect(apply).not.toHaveClass(/\bon\b/);
   await apply.click();
-  await expect(page.locator('.matchcard button[data-bet]')).toHaveText('Off');
+  await expect(page.locator('.matchcard button[data-bet]')).toHaveText('Match Off');
   await expect(page.locator('#status')).toContainText('Matches stay as they are');
   await expect(page.locator('#bets input[data-f="first"]')).toHaveValue('5');
   await expect(page.locator('#bets input[data-f="pressDown"]')).toHaveValue('2');
@@ -2702,7 +2702,7 @@ test('Setup buttons, start hole, and the scoring row', async ({ page }) => {
   expect(plain.every(b => b.h === 44)).toBeTruthy();
   expect(plain[0].top).toBe(plain[1].top);
   expect(plain[1].top).toBe(plain[2].top);
-  await expect(page.locator('#dPressMode')).toHaveText('Auto');
+  await expect(page.locator('#dPressMode')).toHaveText('Auto Press');
   await expect(page.locator('#dPressMode')).toHaveClass(/\bon\b/);
   await shot(page, 'setup-actions');
   await page.evaluate(() => {
@@ -2785,7 +2785,7 @@ test('press limit defaults to no limit and one button cycles the mode', async ({
   const card = page.locator('#bets .matchcard').first();
   const mode = card.locator('button[data-press-setup]');
   await expect(mode).toHaveCount(1);
-  await expect(mode).toHaveText('Press A');
+  await expect(mode).toHaveText('Auto Press On');
   await expect(mode).toHaveClass(/\bon\b/);
   await expect(card.locator('select[data-cap], button[data-turn]')).toHaveCount(0);
   await mode.click();
@@ -2793,11 +2793,11 @@ test('press limit defaults to no limit and one button cycles the mode', async ({
   await expect(page.locator('#pressSetupCap')).toHaveValue('');
   await page.locator('[data-press-pick="manual"]').click();
   await page.locator('#pressSetupDone').click();
-  await expect(mode).toHaveText('Press M');
+  await expect(mode).toHaveText('Set Presses');
   await mode.click();
   await page.locator('[data-press-pick="off"]').click();
   await page.locator('#pressSetupDone').click();
-  await expect(mode).toHaveText('Press Off');
+  await expect(mode).toHaveText('Set Presses');
   await expect(mode).toHaveClass(/press-off/);
   const sameRow = await page.evaluate(() => {
     const start = document.getElementById('startHole').getBoundingClientRect();
@@ -3019,7 +3019,7 @@ test('Home shows the app version from the same string as the cache', async ({ pa
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const cache = (sw.match(/const CACHE = '([^']+)'/) || [])[1];
   const app = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
-  expect(cache).toBe('golf-v46');
+  expect(cache).toBe('golf-v47');
   expect(app).toBe(cache);
   await page.evaluate(() => showScreen('gate'));
   const line = page.locator('#appVersion');
@@ -3243,7 +3243,7 @@ test('Set to $0 stays green while every bet is zero', async ({ page }) => {
   expect(await page.locator('#noMoney').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(31, 107, 69)');
   await page.locator('#amtActions').scrollIntoViewIfNeeded();
   await shot(page, 'v39-setup-bets');
-  await expect(page.locator('#dPressMode')).toHaveText('Auto');
+  await expect(page.locator('#dPressMode')).toHaveText('Auto Press');
   await page.locator('#dPressMode').click();
   await expect(page.locator('#dPressMode')).toHaveText('Manual');
   await expect(page.locator('#dPressMode')).toHaveClass(/\bon\b/);
@@ -3334,7 +3334,7 @@ test('shorthand scores preview mistakes and apply only on tap', async ({ page })
     showScreen('score');
     drawHole();
   });
-  await expect(page.locator('#shorthandToggle')).toHaveText('Voice');
+  await expect(page.locator('#shorthandToggle')).toHaveText('Voice entry');
   await expect(page.locator('#shorthandBox')).toBeHidden();
   await page.locator('#shorthand').scrollIntoViewIfNeeded();
   await shot(page, 'v39-type-closed');
@@ -4057,6 +4057,88 @@ test('permanent ids stay off the screen and the match status matches the arrows'
   const shown = chunks.join('\n') + '\n' + extra;
   expect(shown).not.toContain('p_');
   await expect(page.locator('#settle .msec-title').first()).not.toContainText('p_');
+});
+
+test('labels, help, and the card rows stay clear for players A to E', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    players = ['A', 'B', 'C', 'D', 'E'].map(ch => ({ id: 'p_' + ch.toLowerCase(), name: 'Player ' + ch, initials: ch, tee: 'Blue', hcp: '0', box: ch === 'A' }));
+    rememberPlayers();
+    holePlayers = players.map(p => ({ id: p.id, initials: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
+    holeScores = holePlayers.map(() => pars.map((p, h) => (h < 2 || h === 9 ? null : p)));
+    holeScores[1][0] = pars[0] + 1;
+    holeMarks = holePlayers.map(() => freshMarks());
+    amounts = {};
+    const bet = { on: false, first: 5, second: 5, overall: 5, press: 5, pressFront: 5, pressBack: 5, pressDown: 2, autoPress: true, pressMode: 'auto', player: {}, offers: [], manual: [] };
+    matchNames().side.forEach((name, i) => { amounts[name] = Object.assign({}, bet, { on: i === 0, player: {} }); });
+    roundStop = null; holeNo = 9; startAt = 0; playedThru = 0; ninesPlayed = null; roundId = 'labels';
+    syncPlayedNines();
+    draw();
+    showScreen('setup');
+  });
+  const card = page.locator('.pcard').first();
+  await expect(card.locator('.linit')).toHaveText('Initials');
+  await expect(card.locator('.lhcp')).toHaveText('Hcp');
+  await expect(card.locator('.ljunk')).toHaveText('Junk $');
+  await expect(card.locator('.box')).toHaveText('In the box');
+  await expect(card.locator('.remove')).toHaveAttribute('title', 'Remove');
+  await expect(page.locator('.pcard').nth(1).locator('.box')).toHaveText('Box off');
+  await expect(page.locator('#playerList .phcp').first()).toContainText('Added');
+  await expect(page.locator('#dPressMode')).toHaveText('Auto Press');
+  await expect(page.locator('.matchcard button[data-bet]').first()).toHaveText('Match On');
+  await expect(page.locator('.matchcard button[data-press-setup]').first()).toHaveText('Auto Press On');
+  await page.locator('.matchcard button[data-press-setup]').first().click();
+  await expect(page.locator('#pressSetupTitle')).toHaveText('Set Presses');
+  await expect(page.locator('#pressSetupNote')).toContainText('Extra press');
+  await page.locator('#pressSetupDone').click();
+  await page.locator('button[data-id="dFirst"][data-step="1"]').click();
+  await expect(page.locator('#saveNote')).toHaveText('Saved, applies to this round.');
+  await page.locator('#helpBtn').click();
+  await expect(page.locator('#helpTitle')).toHaveText('Setup');
+  await expect(page.locator('#helpBody')).toContainText('Match On');
+  await page.locator('#helpDone').click();
+  await page.evaluate(() => showScreen('score'));
+  await expect(page.locator('#shorthandToggle')).toHaveText('Voice entry');
+  await page.locator('#shorthandToggle').click();
+  await expect(page.locator('#shorthandBox')).toContainText('Type each score in words');
+  await page.locator('#shorthandToggle').click();
+  await page.locator('#parRest').click();
+  await expect(page.locator('#parRest')).toHaveClass(/\bon\b/);
+  expect(await page.locator('#parRest').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(31, 107, 69)');
+  await page.locator('#openPress').click();
+  await expect(page.locator('.press-status').first()).toContainText('Auto Press at 2 down');
+  await expect(page.locator('#presses button[data-press-toggle]').first()).toContainText('Extra press');
+  await page.locator('#pressSheetDone').click();
+  await page.locator('#helpBtn').click();
+  await expect(page.locator('#helpTitle')).toHaveText('Score');
+  await page.locator('#helpDone').click();
+  await page.evaluate(() => showScreen('card'));
+  const rows = await page.evaluate(() => {
+    const hole = [...document.querySelectorAll('#card table.scorecard tr[data-hole]')];
+    const bg = el => getComputedStyle(el.querySelector('td.par')).backgroundColor;
+    const tot = document.querySelector('#card tr.totrow').getBoundingClientRect().height;
+    const grand = document.querySelector('#card tr.totrow.grand').getBoundingClientRect().height;
+    return { a: bg(hole[0]), b: bg(hole[1]), c: bg(hole[2]), hole: hole[0].getBoundingClientRect().height, tot, grand };
+  });
+  expect(rows.b).not.toBe(rows.a);
+  expect(rows.a).toBe(rows.c);
+  expect(Math.abs(rows.tot - rows.hole)).toBeLessThan(3);
+  expect(Math.abs(rows.grand - rows.hole)).toBeLessThan(3);
+  await page.locator('#helpBtn').click();
+  await expect(page.locator('#helpTitle')).toHaveText('Card');
+  await page.locator('#helpDone').click();
+  await page.evaluate(() => showScreen('standing'));
+  await page.locator('#helpBtn').click();
+  await expect(page.locator('#helpTitle')).toHaveText('Match');
+  await page.locator('#helpDone').click();
+  await page.evaluate(() => showScreen('settle'));
+  const both = page.locator('button[data-settle-view="both"]');
+  await expect(both).toHaveClass(/\bon\b/);
+  expect(await both.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(31, 107, 69)');
+  await page.locator('#helpBtn').click();
+  await expect(page.locator('#helpTitle')).toHaveText('Settle');
+  await page.locator('#helpDone').click();
 });
 
 test('card mockups stay outside the app', async ({ page }) => {

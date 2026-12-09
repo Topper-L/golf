@@ -20,7 +20,10 @@
   .tabbar { position:fixed; left:0; right:0; bottom:0; z-index:20; display:flex; gap:6px; background:#e7efe6; border-top:1px solid #d5e0d4; padding:6px 8px calc(6px + env(safe-area-inset-bottom)); }
   .tabbar.hidden { display:none; }
   .tabbar button { flex:1 1 0; min-width:0; min-height:46px; border:1px solid #c5d1c8; border-radius:12px; background:#fff; color:#3d4f44; font-size:clamp(11px, var(--text), 13px); font-weight:700; line-height:1.1; padding:5px 2px; box-shadow:0 1px 0 rgba(28,43,34,.06); white-space:normal; }
-  .tabbar button.on { color:#1f6b45; background:#e7f3ec; border-color:#1f6b45; box-shadow:inset 0 0 0 1px #1f6b45; }
+  .tabbar button.on { color:#fff; background:#1f6b45; border-color:#1f6b45; box-shadow:none; }
+  .helpbtn { width:36px; min-width:36px; height:36px; min-height:36px; padding:0; border-radius:50%; font-weight:800; }
+  .helpline { margin:0 0 8px; }
+  .press-status { margin:0 0 4px; font-weight:650; color:#1c2b22; }
   h1 { font-size:22px; margin:0 0 4px; }
   p { color:#5e6f64; font-size:13px; margin:0 0 12px; }
   .card { background:#f7faf6; border:1px solid #d5e0d4; border-radius:14px; padding:10px 12px; margin-bottom:10px; }
@@ -36,8 +39,10 @@
   #junkSummary td, #junkSummary th { padding:2px; text-align:center; min-width:18px; }
   #card td:first-child, #card th:first-child, #junkSummary td:first-child, #junkSummary th:first-child { text-align:left; }
   #card tr:nth-child(even) td { background:#f4f7f5; }
-  #card tr.current td { background:#f3f5f3; }
-  #card tr.totrow td, #card .tot { position:relative; z-index:6; font-weight:750; background:#e7efe6; color:#1c2b22; border-top:2px solid #c5d4c8; }
+  #card table.scorecard tr[data-hole]:nth-child(even) td { background:#d7e8dc; }
+  #card table.scorecard tr[data-hole]:nth-child(odd) td { background:#f4faf6; }
+  #card tr.current td, #card table.scorecard tr.current td { background:#e4f0e6; }
+  #card tr.totrow td, #card .tot { position:relative; z-index:6; font-weight:750; background:#e7efe6; color:#1c2b22; border-top:1px solid #c5d4c8; box-sizing:border-box; height:calc(2.55em + 6px); min-height:calc(2.55em + 6px); padding:3px 0; vertical-align:middle; }
   #card td.par { color:#6b7c72; font-weight:500; }
   #screen-card #card.hscroll { overflow:visible; }
   #card table.scorecard { table-layout:fixed; }
@@ -399,14 +404,21 @@
   button.round-open .r3 { display:block; margin-top:2px; color:#8a5a00; font-weight:750; }
   .empty-round[hidden], .round-body[hidden] { display:none; }
   #players.plist { display:flex; flex-direction:column; gap:8px; max-width:100%; }
-  #players .pcard { display:grid; grid-template-columns:minmax(0,1fr) 3.5em 7.8em; grid-template-areas:"name init hcp" "teex box junk"; column-gap:6px; row-gap:6px; align-items:center; background:#fff; border:1px solid #d5e0d4; border-radius:12px; padding:8px; box-sizing:border-box; max-width:100%; }
+  #players .pcard { display:grid; grid-template-columns:minmax(0,1fr) 3.5em 7.8em; grid-template-areas:"lname linit lhcp" "name init hcp" "ltee lbox ljunk" "teex box junk"; column-gap:6px; row-gap:2px; align-items:center; background:#fff; border:1px solid #d5e0d4; border-radius:12px; padding:8px; box-sizing:border-box; max-width:100%; }
+  #players .slotlab { font-size:10px; font-weight:750; color:#5e6f64; line-height:1.1; height:auto; min-height:0; }
+  #players .lname { grid-area:lname; }
+  #players .linit { grid-area:linit; text-align:center; }
+  #players .lhcp { grid-area:lhcp; text-align:center; }
+  #players .ltee { grid-area:ltee; }
+  #players .lbox { grid-area:lbox; text-align:center; }
+  #players .ljunk { grid-area:ljunk; text-align:center; }
   #players input, #players select, #players button, #players .hcpval { box-sizing:border-box; height:44px; min-height:44px; margin:0; }
   #players input.name { grid-area:name; width:100%; min-width:0; padding:0 8px; }
   #players input.initials { grid-area:init; width:100%; min-width:0; padding:0; text-align:center; }
   #players .hcpstep { grid-area:hcp; }
   #players .tee-x { grid-area:teex; display:flex; align-items:center; gap:6px; min-width:0; }
   #players select.tee { flex:1 1 auto; width:auto; min-width:0; max-width:none; padding:0 4px; }
-  #players .box { grid-area:box; width:100%; min-width:0; padding:0; font-weight:750; }
+  #players .box { grid-area:box; width:100%; min-width:0; padding:2px; font-weight:750; font-size:11px; line-height:1.1; white-space:normal; overflow:hidden; }
   #players .pjunk { grid-area:junk; }
   #players .hcpstep, #players .pjunk { display:grid; grid-template-columns:36px minmax(0,1fr) 36px; align-items:center; width:100%; height:44px; gap:1px; }
   #players .hcpstep button, #players .pjunk button { width:36px; min-width:36px; padding:0; font-size:18px; font-weight:750; }
@@ -565,7 +577,7 @@
   .settle-match { margin:0 0 12px; padding:8px 0 2px; border-top:1px solid #d5e0d4; }
   .settle-match .msec-title { margin:0 0 4px; }
   .settle-views button { flex:1; min-height:44px; font-weight:750; }
-  .settle-views button.on { background:#e7f3ec; color:#1f6b45; border-color:#1f6b45; box-shadow:inset 0 0 0 1px #1f6b45; }
+  .settle-views button.on { background:#1f6b45; color:#fff; border-color:#1f6b45; box-shadow:none; }
   .potline { display:flex; justify-content:space-between; gap:8px; margin:0; padding:8px 0; border-bottom:1px solid #e4ece6; font-weight:750; }
   .potbal { font-weight:800; margin:8px 0; }
   .whyline { margin:4px 0; }

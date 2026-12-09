@@ -28,6 +28,7 @@ try {
   <button type="button" id="home" class="home" hidden>Home</button>
   <h1 id="screenTitle">Golf</h1>
   <div class="fontctl">
+    <button type="button" id="helpBtn" class="helpbtn" aria-label="Help for this screen">?</button>
     <button type="button" id="fontDown" aria-label="Smaller text">A−</button>
     <button type="button" id="fontUp" aria-label="Larger text">A+</button>
   </div>
@@ -160,8 +161,8 @@ try {
       <div id="scores"></div>
       <div id="holeJunk"></div>
     </div>
-    <div id="shorthand" class="shorthand"><div id="shorthandBox" hidden><input id="shorthandInput" type="text" inputmode="text" autocomplete="off" aria-label="Scores in words" placeholder="A 5 B 4 C 6 D 5"><p id="shorthandPreview"></p><button type="button" id="shorthandApply" class="primary">Apply</button></div></div>
-    <div class="score-controls" id="scoreActions"><button type="button" id="shorthandToggle">Voice</button><button type="button" id="parRest">All Pars</button><button type="button" id="openPress">Press<span id="pressChip" class="jbadge" hidden></span></button><button type="button" id="post" class="primary">Next hole</button><button type="button" id="clearHole" hidden>Clear hole</button></div>
+    <div id="shorthand" class="shorthand"><div id="shorthandBox" hidden><p class="setup-note">Type each score in words, then Apply. Example: A 5 B 4.</p><input id="shorthandInput" type="text" inputmode="text" autocomplete="off" aria-label="Scores in words" placeholder="A 5 B 4 C 6 D 5"><p id="shorthandPreview"></p><button type="button" id="shorthandApply" class="primary">Apply</button></div></div>
+    <div class="score-controls" id="scoreActions"><button type="button" id="shorthandToggle">Voice entry</button><button type="button" id="parRest">All Pars</button><button type="button" id="openPress">Press<span id="pressChip" class="jbadge" hidden></span></button><button type="button" id="post" class="primary">Next hole</button><button type="button" id="clearHole" hidden>Clear hole</button></div>
     <p id="scoreStop" class="stop-note" hidden></p>
     </div>
   </section>
@@ -225,9 +226,10 @@ try {
 <div id="pressSetupSheet" class="sheet" hidden>
   <div class="sheet-back" data-press-setup-close></div>
   <div class="sheet-card">
-    <h2 id="pressSetupTitle">Press</h2>
+    <h2 id="pressSetupTitle">Set Presses</h2>
+    <p id="pressSetupNote" class="setup-note">Auto opens a press when a side is down. Extra press adds one by hand.</p>
     <div class="press-picks">
-      <button type="button" data-press-pick="auto">Auto</button>
+      <button type="button" data-press-pick="auto">Auto Press</button>
       <button type="button" data-press-pick="manual">Manual</button>
       <button type="button" data-press-pick="off">Off</button>
     </div>
@@ -245,11 +247,19 @@ try {
     <button type="button" id="statusSheetDone" class="primary">Done</button>
   </div>
 </div>
+<div id="helpSheet" class="sheet" hidden>
+  <div class="sheet-back" data-help-close></div>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">Help</h2>
+    <div id="helpBody"></div>
+    <button type="button" id="helpDone" class="primary">Done</button>
+  </div>
+</div>
 <div id="quitPanel" class="quit-panel" hidden></div>
 <script src="js/courses.js"></script>
 <script src="js/util.js"></script>
 <script>
-const APP_VERSION = 'golf-v46';
+const APP_VERSION = 'golf-v47';
 let currentCourse = 'Wood Ranch';
 let roundDate = localDateStr();
 let roundId = '';
@@ -258,6 +268,8 @@ let roundQuery = '';
 let playerQuery = '';
 let playerDetailName = '';
 let suppressAutoSave = false;
+let setupLive = false;
+let parsAppliedHole = null;
 let strokePct = 100;
 let cardView = 'gross';
 let cardMatchName = '';
@@ -527,8 +539,8 @@ function drawBets() {
   const nPlayers = players.filter(p => p.initials).length;
   const status = document.getElementById('status');
   if (status && !status.dataset.lock) status.textContent = nPlayers >= 5
-    ? (m.box.length === 2 ? 'Box is ' + m.box.map(id => playerLabel(findPlayer(id) || { id: id })).join('+') + '. Tap a match On to play it.' : 'Five players. Set Box On for two players, then tap each match On.')
-    : 'Tap a match On to play it.';
+    ? (m.box.length === 2 ? 'Box is ' + m.box.map(id => playerLabel(findPlayer(id) || { id: id })).join('+') + '.' : 'Five players. Turn Box on for two of them.')
+    : '';
   const names = m.team.concat(m.side);
   const ids = players.filter(p => p.initials).map(p => ensurePlayerId(p));
   const pressCols = pressFields();
@@ -547,7 +559,7 @@ function drawBets() {
     ids.forEach(id => { if (a.player[id] == null) a.player[id] = playerJunkForId(id); });
     const eName = esc(name);
     const mode = pressModeOf(a);
-    const pressLabel = mode === 'off' ? 'Press Off' : mode === 'manual' ? 'Press M' : 'Press A';
+    const pressLabel = mode === 'auto' ? 'Auto Press On' : 'Set Presses';
     const amt = (f, value, label) => '<span class="b"><span class="bl">' + label + '</span><span class="amt"><button type="button" tabindex="-1" data-nudge="-1" aria-label="Decrease ' + label + '">−</button><input data-bet="' + eName + '" data-f="' + f + '" type="text" inputmode="decimal" value="' + value + '" aria-label="' + label + '"><button type="button" tabindex="-1" data-nudge="1" aria-label="Increase ' + label + '">+</button></span></span>';
     const mpBtn = '<button type="button" tabindex="-1" data-format="' + eName + '" class="' + (a.mp18 ? 'on' : '') + '">' + (a.mp18 ? '18-hole match' : 'Nassau') + '</button>';
     const mpStake = a.mp18 ? amt('mp', Number(a.mp) || 0, '18-hole') : '';
@@ -558,7 +570,7 @@ function drawBets() {
     return '<div class="matchcard" data-match="' + eName + '"><div class="matchhead"><span class="title">' + esc(matchLabel(name)) + '</span><span class="tag muted" data-match-tag hidden></span></div><p class="hint" hidden></p><p class="povline" hidden></p><div class="brow">' +
       amt('first', a.first, '1st 9') + amt('second', a.second, '2nd 9') + amt('overall', a.overall, 'Overall') +
       amt(pressCols[0], a[pressCols[0]], '1st 9 press') + amt(pressCols[1], a[pressCols[1]], '2nd 9 press') +
-      amt('pressDown', a.pressDown, 'Down') + mpStake + '</div><div class="matchtools"><button type="button" tabindex="-1" data-bet="' + eName + '" class="' + (a.on ? 'on' : '') + '">' + (a.on ? 'On' : 'Off') +
+      amt('pressDown', a.pressDown, 'Down') + mpStake + '</div><div class="matchtools"><button type="button" tabindex="-1" data-bet="' + eName + '" class="' + (a.on ? 'on' : '') + '">' + (a.on ? 'Match On' : 'Match Off') +
       '</button><button type="button" tabindex="-1" data-press-setup="' + eName + '" class="' + (mode === 'off' ? 'press-off' : 'on') + '">' + pressLabel + '</button>' + mpBtn + '</div>' + (a.turnPress ? '<div class="brow">' + amt('turnSecond', a.turnSecond || 0, '2nd 9 after') + amt('turnJunk', a.turnJunk || 0, 'Junk after') + '</div>' : '') + '<div class="brow">' + junkBits + '</div></div>';
   }).join('');
   document.querySelectorAll('#bets input').forEach(el => el.oninput = () => {
@@ -617,9 +629,10 @@ function draw() {
   document.getElementById('players').innerHTML = players.map((p, i) => {
     const tee = '<select class="tee" data-i="' + i + '" aria-label="Tee">' + courseData().tees.map(t => '<option' + (t === p.tee ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>';
     const hcp = '<span class="hcpstep"><button type="button" tabindex="-1" data-hcp-step="-1" data-i="' + i + '" aria-label="Lower handicap">−</button><span class="hcpval' + (String(p.hcp == null ? '' : p.hcp).trim() ? '' : ' need') + '" data-i="' + i + '" data-f="hcp" contenteditable="true" role="textbox" aria-label="Course handicap" inputmode="text">' + esc(hcpShown(p.hcp)) + '</span><button type="button" tabindex="-1" data-hcp-step="1" data-i="' + i + '" aria-label="Raise handicap">+</button></span>';
-    const junk = '<span class="pjunk"><button type="button" tabindex="-1" data-pjunk-step="-1" data-i="' + i + '" aria-label="Decrease junk">−</button><input data-pjunk="1" data-i="' + i + '" inputmode="decimal" aria-label="Junk override" value="' + playerJunkValue(p) + '"><button type="button" tabindex="-1" data-pjunk-step="1" data-i="' + i + '" aria-label="Increase junk">+</button></span>';
+    const junk = '<span class="pjunk"><button type="button" tabindex="-1" data-pjunk-step="-1" data-i="' + i + '" aria-label="Decrease junk">−</button><input data-pjunk="1" data-i="' + i + '" inputmode="decimal" aria-label="Junk dollars" value="' + playerJunkValue(p) + '"><button type="button" tabindex="-1" data-pjunk-step="1" data-i="' + i + '" aria-label="Increase junk">+</button></span>';
     const initials = '<input class="initials' + (p.initials ? '' : ' need') + '" data-i="' + i + '" data-f="initials" value="' + esc(p.initials) + '" maxlength="3" autocapitalize="characters" aria-label="Initials">';
-    return '<div class="pcard"><input class="name' + (p.name ? '' : ' need') + '" data-i="' + i + '" data-f="name" value="' + esc(p.name) + '" autocapitalize="words" aria-label="Name">' + initials + hcp + '<div class="tee-x">' + tee + '<button type="button" tabindex="-1" data-remove="' + i + '" class="remove" aria-label="Remove">✕</button></div><button type="button" tabindex="-1" data-box="' + i + '" class="box' + (p.box ? ' on' : '') + '">' + (p.box ? 'In' : 'Off') + '</button>' + junk + '</div>';
+    const boxTitle = p.box ? 'In the box: on the 5-some team' : 'Not in the box';
+    return '<div class="pcard"><span class="slotlab lname">Name</span><span class="slotlab linit">Initials</span><span class="slotlab lhcp">Hcp</span><input class="name' + (p.name ? '' : ' need') + '" data-i="' + i + '" data-f="name" value="' + esc(p.name) + '" autocapitalize="words" aria-label="Name">' + initials + hcp + '<span class="slotlab ltee">Tee</span><span class="slotlab lbox">Box</span><span class="slotlab ljunk">Junk $</span><div class="tee-x">' + tee + '<button type="button" tabindex="-1" data-remove="' + i + '" class="remove" aria-label="Remove" title="Remove">✕</button></div><button type="button" tabindex="-1" data-box="' + i + '" class="box' + (p.box ? ' on' : '') + '" title="' + esc(boxTitle) + '" aria-label="' + esc(boxTitle) + '">' + (p.box ? 'In the box' : 'Box off') + '</button>' + junk + '</div>';
   }).join('');
   drawBets();
   document.querySelectorAll('#players input').forEach(el => {
@@ -656,7 +669,7 @@ function draw() {
           players[el.dataset.i].name = capped;
         }
       }
-      if (el.dataset.f === 'hcp' || el.dataset.f === 'name' || el.dataset.f === 'initials') { rememberPlayers(); drawSavedPlayers(); }
+      if (el.dataset.f === 'hcp' || el.dataset.f === 'name' || el.dataset.f === 'initials') { rememberPlayers(); drawSavedPlayers(); try { persistSetup(); } catch (e) {} }
     };
     el.onkeydown = e => {
       if (e.key === 'Enter') {
@@ -1135,6 +1148,8 @@ function applyStep(btn) {
   const next = (Number(input.value) || 0) + Number(btn.dataset.step || btn.dataset.nudge || 0);
   input.value = String(Math.min(max, Math.max(min, next)));
   writeAmount(input);
+  const defaults = document.getElementById('defaults');
+  if (defaults && defaults.contains(input)) { try { persistSetup(); } catch (e) {} }
   if (typeof refreshSetupChrome === 'function') refreshSetupChrome();
 }
 let stepperTimer = 0, stepperRepeat = 0, stepperFromPointer = false;
@@ -1172,7 +1187,7 @@ function paintPressSetup() {
   const bet = amountFor(pressSetupName) || {};
   const mode = pressModeOf(bet);
   const title = document.getElementById('pressSetupTitle');
-  if (title) title.textContent = shortMatch(pressSetupName) || 'Press';
+  if (title) title.textContent = 'Set Presses';
   document.querySelectorAll('#pressSetupSheet [data-press-pick]').forEach(btn => {
     const on = btn.dataset.pressPick === mode;
     btn.classList.toggle('on', on);
@@ -1498,7 +1513,7 @@ function playerOverrideText(id) {
 function paintSetupFlags() {
   const mode = document.getElementById('dPressMode');
   if (mode) {
-    mode.textContent = setupPressMode === 'off' ? 'Off' : setupPressMode === 'manual' ? 'Manual' : 'Auto';
+    mode.textContent = setupPressMode === 'off' ? 'Off' : setupPressMode === 'manual' ? 'Manual' : 'Auto Press';
     mode.className = setupPressMode === 'off' ? 'mode-off' : 'on';
   }
   const box = document.getElementById('dBox');
@@ -2042,6 +2057,7 @@ function copyBets() {
   });
   draw();
   document.getElementById('status').textContent = 'Copied ' + values.first + ' / ' + values.second + ' / ' + values.overall + ', press ' + values.pressFirst + ' on the 1st 9 and ' + values.pressSecond + ' on the 2nd 9, at ' + values.pressDown + ' down, junk ' + junk + ' into ' + list.length + ' matches. Values were copied. Matches stay as they are.';
+  noteSave('Saved, applies to this round.', false);
 }
 document.getElementById('apply').onclick = () => copyBets();
 function noMoneyRound() {
@@ -2060,6 +2076,7 @@ function noMoneyRound() {
   draw();
   const status = document.getElementById('status');
   if (status) status.textContent = 'Bets set to $0. The saved Betting Setup is unchanged.';
+  noteSave('Saved, applies to this round.', false);
 }
 document.getElementById('noMoney').onclick = noMoneyRound;
 let playoffs = {};
@@ -2225,7 +2242,7 @@ function drawSavedPlayers() {
     const tee = teeFullName(b.tee) || b.tee || '';
     const here = inRound.indexOf(b.name.toLowerCase()) >= 0;
     const bal = Object.prototype.hasOwnProperty.call(totals, b.name) ? cashText(totals[b.name]) : '';
-    const bits = [b.hcp, here ? 'In' : '', bal].filter(Boolean).join(' · ');
+    const bits = [b.hcp, here ? 'Added' : '', bal].filter(Boolean).join(' · ');
     return '<div class="prow"><button type="button" data-add="' + esc(b.id) + '"><b>' + esc(b.initials) + '</b><span class="pname">' + esc(b.name) + '</span>' + (bits ? '<span class="phcp">' + esc(bits) + '</span>' : '') + '</button><button type="button" data-detail="' + esc(b.id) + '" aria-label="Edit ' + esc(b.name) + '">Edit</button></div>';
   };
   if (!book.length) { list.innerHTML = '<p>No saved players yet.</p>'; paintPlayerDetail(); return; }
@@ -2272,6 +2289,7 @@ function persistSetup() {
       sandyRule: sandyRule === 'updown' ? 'updown' : 'each'
     }));
   } catch (e) {}
+  if (setupLive) noteSave('Saved, applies to this round.', false);
 }
 function noteSave(text, banner) {
   const el = document.getElementById('saveNote');
@@ -4309,6 +4327,23 @@ function standHtml(name) {
   if (info.score > 0) return esc(a) + ' ' + n + ' up v ' + esc(b) + ' <span class="dn">' + n + ' dn</span>';
   return esc(b) + ' ' + n + ' up v ' + esc(a) + ' <span class="dn">' + n + ' dn</span>';
 }
+function pressStatusLine(bet, info) {
+  const n = Math.abs(Number(info && info.score) || 0);
+  const state = !n ? 'AS' : (info.score > 0 ? n + ' up' : n + ' dn');
+  const mode = pressModeOf(bet);
+  if (mode === 'auto') return 'Auto Press at ' + pressDownN(bet) + ' down. Match is ' + state;
+  if (mode === 'off') return 'Press is off. Match is ' + state;
+  return 'Extra press is on. Match is ' + state;
+}
+function extraPressButtons(name, bet, info) {
+  return ['a', 'b'].map(side => {
+    const tag = teamTag(side === 'a' ? info.sides.a : info.sides.b);
+    const pressed = manualFromSide(bet, holeNo + 1, side);
+    const can = !info.score || info.side === side || pressed;
+    if (!can) return '';
+    return '<button type="button" class="' + (pressed ? 'on' : '') + '" data-press-toggle="' + esc(name) + '" data-side="' + side + '">Extra press ' + esc(tag) + '</button>';
+  }).join('');
+}
 function pressPhrase(sim, seg) {
   return ((sim && sim.legs) || []).filter(l => l.kind === 'press' && (seg == null || l.seg === seg)).map(l => 'P' + pressNum(sim, l) + ' (' + (l.manual ? 'M' : 'A') + ') hole ' + l.from).join(' · ');
 }
@@ -4340,20 +4375,15 @@ function drawPresses() {
       return '<div class="prow-line"><b>' + esc(shortMatch(name)) + '</b><p>' + nine + ': ' + (on ? '1P (M)' : '0P (M)') + '</p>' + btn + '</div>';
     }
     const mode = pressModeOf(bet);
-    if (mode === 'off') return '<div class="prow-line"><b>' + esc(shortMatch(name)) + '</b><p>Off</p></div>';
+    const statusLine = '<p class="press-status">' + esc(pressStatusLine(bet, info)) + '</p>';
+    if (mode === 'off') return '<div class="prow-line"><b>' + esc(shortMatch(name)) + '</b>' + statusLine + '<p>Off</p></div>';
+    const buttons = extraPressButtons(name, bet, info);
     if (mode === 'auto') {
       const lines = legs.filter(l => !l.manual).map(l => nine + ': P' + pressNum(info.sim, l) + ' hole ' + l.from + ' (A)');
-      return '<div class="prow-line"><b>' + esc(shortMatch(name)) + '</b><p>' + (lines.join('<br>') || nine + ': Auto') + '</p></div>';
+      return '<div class="prow-line"><b>' + esc(shortMatch(name)) + '</b>' + statusLine + '<p>' + (lines.join('<br>') || nine + ': Auto Press') + '</p><div class="press-sides">' + buttons + '</div></div>';
     }
     const n = legs.filter(l => l.manual).length;
-    const buttons = ['a', 'b'].map(side => {
-      const tag = teamTag(side === 'a' ? info.sides.a : info.sides.b);
-      const pressed = manualFromSide(bet, holeNo + 1, side);
-      const can = !info.score || info.side === side || pressed;
-      if (!can) return '';
-      return '<button type="button" class="' + (pressed ? 'on' : '') + '" data-press-toggle="' + esc(name) + '" data-side="' + side + '">' + esc(tag) + ' press</button>';
-    }).join('');
-    return '<div class="prow-line"><b>' + esc(shortMatch(name)) + '</b><p>' + nine + ': ' + n + 'P (M)</p><div class="press-sides">' + buttons + '</div></div>';
+    return '<div class="prow-line"><b>' + esc(shortMatch(name)) + '</b>' + statusLine + '<p>' + nine + ': ' + n + 'P (M)</p><div class="press-sides">' + buttons + '</div></div>';
   });
   el.innerHTML = rows.join('') || '<p>No matches on.</p>';
   if (chip) { chip.hidden = total < 1; chip.textContent = total ? String(total) : ''; }
@@ -4469,6 +4499,7 @@ function fillParForRest() {
   if (!blanks.length) return;
   pushScoreHistory();
   blanks.forEach(i => { holeScores[i][holeNo] = parForPlayer(holePlayers[i], holeNo); });
+  parsAppliedHole = holeNo;
   drawHole();
 }
 function rememberThru() {
@@ -4946,6 +4977,8 @@ function drawHole() {
   paintMissWarning();
   if (junkSheetPlayer >= 0) paintJunkSheet();
   paintQuit();
+  const parBtn = document.getElementById('parRest');
+  if (parBtn) parBtn.classList.toggle('on', parsAppliedHole === holeNo);
   paintRoundDetail();
   detail();
   saveCard();
@@ -5079,6 +5112,7 @@ const shorthandToggle = document.getElementById('shorthandToggle');
 if (shorthandToggle) shorthandToggle.onclick = () => {
   const box = document.getElementById('shorthandBox');
   if (box) box.hidden = !box.hidden;
+  shorthandToggle.classList.toggle('on', box && !box.hidden);
 };
 const shorthandInput = document.getElementById('shorthandInput');
 if (shorthandInput) shorthandInput.oninput = paintShorthand;
@@ -6787,6 +6821,74 @@ offerSetupImport();
 openScoreLink();
 window.addEventListener('hashchange', openScoreLink);
 registerGolfWorker();
+setupLive = true;
+const HELP = {
+  'screen-gate': ['Home', [
+    ['Resume', 'Opens the round still on this phone.'],
+    ['New Round', 'Clears the open players, bets, and scores. Saved rounds stay.'],
+    ['Yearly totals', 'Money for each player, by year.']
+  ]],
+  'screen-setup': ['Setup', [
+    ['Name, Initials, Hcp', 'Hcp is the course handicap. Junk $ is that player’s junk rate.'],
+    ['Box', 'In the box puts this player on the 5-some team.'],
+    ['Remove', 'Takes the player off this round.'],
+    ['Recent', 'Added means that player is already in this round.'],
+    ['Auto Press', 'Opens a press when a side is that many down.'],
+    ['Match On', 'Only matches set to Match On are played and settled.'],
+    ['Set Presses', 'Choose auto, an extra press by hand, or off.'],
+    ['Saved', 'A setup change is saved and Score uses it for this round.']
+  ]],
+  holeView: ['Score', [
+    ['Voice entry', 'Type scores in words, then Apply. Example: A 5 B 4.'],
+    ['All Pars', 'Fills every blank score on this hole with par, then turns green.'],
+    ['Press', 'Shows Auto Press, the match score, and Extra press.'],
+    ['Next hole', 'Moves to the next hole in the order you are playing.'],
+    ['Score buttons', '− and + change the score. X is a pickup.']
+  ]],
+  'screen-card': ['Card', [
+    ['All and v', 'All shows every player. v Name shows one match.'],
+    ['Gross | Net', 'Switches the numbers on the card.'],
+    ['Rows', 'Hole 2 is a lighter green than holes 1 and 3. 1st 9, 2nd 9, and Tot are the same height as a hole.'],
+    ['Share', 'Copies the card as text.']
+  ]],
+  'screen-standing': ['Match', [
+    ['Title', 'Initials, then the score, such as 1 up thru 9 or AS.'],
+    ['Arrows', 'Each hole is up, down, or all square.'],
+    ['Add press from hole', 'Adds an extra press, including when Auto Press is on.']
+  ]],
+  'screen-junk': ['Junk', [
+    ['A name', 'Opens that player’s junk on each hole.'],
+    ['Birdie and Eagle', 'Come from the gross score.'],
+    ['Greenie/KP', 'Mark these on the score row.']
+  ]],
+  'screen-settle': ['Settle', [
+    ['Both, Cash pot, By match', 'The solid green button is the view on screen.'],
+    ['Cash pot', 'Who puts money in and who takes it.'],
+    ['By match', 'Each match by initials.'],
+    ['Net', 'Each player’s total. Tap a name for the lines.']
+  ]]
+};
+function openHelp() {
+  const on = document.querySelector('.screen.on');
+  const key = on ? on.id : 'screen-gate';
+  const item = HELP[key] || HELP['screen-gate'];
+  const title = document.getElementById('helpTitle');
+  const body = document.getElementById('helpBody');
+  if (title) title.textContent = item[0];
+  if (body) body.innerHTML = item[1].map(row => '<p class="helpline"><b>' + esc(row[0]) + '</b> ' + esc(row[1]) + '</p>').join('');
+  const sheet = document.getElementById('helpSheet');
+  if (sheet) sheet.hidden = false;
+}
+function closeHelp() {
+  const sheet = document.getElementById('helpSheet');
+  if (sheet) sheet.hidden = true;
+}
+const helpBtn = document.getElementById('helpBtn');
+if (helpBtn) helpBtn.onclick = openHelp;
+const helpSheet = document.getElementById('helpSheet');
+if (helpSheet) helpSheet.onclick = e => {
+  if (e.target.id === 'helpDone' || e.target.closest('[data-help-close]')) closeHelp();
+};
 </script>
 </body>
 </html>
