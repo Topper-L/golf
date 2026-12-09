@@ -247,13 +247,10 @@ try {
 </div>
 <div id="quitPanel" class="quit-panel" hidden></div>
 <script src="js/courses.js"></script>
+<script src="js/util.js"></script>
 <script>
-const APP_VERSION = 'golf-v43';
+const APP_VERSION = 'golf-v44';
 let currentCourse = 'Wood Ranch';
-function localDateStr(d) {
-  const dt = d || new Date();
-  return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
-}
 let roundDate = localDateStr();
 let roundId = '';
 let roundName = '';
@@ -270,12 +267,6 @@ try { if (localStorage.getItem('golf-card-view') === 'net') cardView = 'net'; } 
 // Box 2v2 matches keep full strokes. A later setting can change this number. There is no control for it on the setup screen.
 const BOX_STROKE_PCT = 100;
 function courseData() { return courses[currentCourse]; }
-function newRoundId() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-}
-function esc(s) {
-  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
 function defaultTee() {
   const tees = courseData().tees || [];
   if (tees.indexOf('Blue') >= 0) return 'Blue';
@@ -2819,17 +2810,6 @@ function playoffCardHtml(boards) {
 function playoffForm(name, ids, hole, index) {
   const inputs = ids.map(id => id + ' <input data-pid="' + esc(id) + '" type="number" inputmode="numeric" aria-label="' + esc(id) + ' playoff">').join(' ');
   return '<div class="playoff" data-match="' + esc(name) + '" data-hole="' + hole + '"><p><b>Playoff hole ' + playoffHoleNo(index) + '</b></p><p>' + inputs + ' <button type="button" data-playoff-post>Enter hole</button></p></div>';
-}
-function dollarText(n) {
-  const cents = Math.round(Math.abs(Number(n) || 0) * 100);
-  const whole = Math.floor(cents / 100);
-  const frac = cents % 100;
-  return '$' + whole + (frac ? '.' + String(frac).padStart(2, '0') : '');
-}
-function cashText(n) {
-  const v = Math.round(n * 100) / 100;
-  if (!v) return '$0';
-  return (v > 0 ? '+' : '−') + dollarText(v);
 }
 function junkPersonNets(a, b, junkOf) {
   const nets = {};

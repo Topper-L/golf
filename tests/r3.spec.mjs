@@ -3019,7 +3019,7 @@ test('Home shows the app version from the same string as the cache', async ({ pa
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const cache = (sw.match(/const CACHE = '([^']+)'/) || [])[1];
   const app = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
-  expect(cache).toBe('golf-v43');
+  expect(cache).toBe('golf-v44');
   expect(app).toBe(cache);
   await page.evaluate(() => showScreen('gate'));
   const line = page.locator('#appVersion');
@@ -3883,6 +3883,7 @@ test('offline reload loads the app from the cache', async ({ page }) => {
   expect(cached.files.some(item => item.indexOf(version) >= 0 && item.indexOf('styles.css') >= 0)).toBeTruthy();
   expect(cached.files.some(item => item.indexOf(version) >= 0 && item.indexOf('index.html') >= 0)).toBeTruthy();
   expect(cached.files.some(item => item.indexOf(version) >= 0 && item.indexOf('courses.js') >= 0)).toBeTruthy();
+  expect(cached.files.some(item => item.indexOf(version) >= 0 && item.indexOf('util.js') >= 0)).toBeTruthy();
   await page.context().setOffline(true);
   expect(await page.evaluate(() => navigator.onLine)).toBe(false);
   const workerOffline = await page.evaluate(() => new Promise(resolve => {
@@ -3909,6 +3910,7 @@ test('offline reload loads the app from the cache', async ({ page }) => {
   });
   expect(loaded.online).toBe(false);
   expect(await page.evaluate(() => courses['Wood Ranch'].abbr)).toBe('WRGC');
+  expect(await page.evaluate(() => cashText(-9))).toBe('−$9');
   expect(loaded.background).toBe('rgb(231, 239, 230)');
   expect(loaded.nav).toBe(0);
   const css = loaded.resources.find(item => item.name === 'styles.css');
