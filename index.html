@@ -249,7 +249,7 @@ try {
 <script src="js/courses.js"></script>
 <script src="js/util.js"></script>
 <script>
-const APP_VERSION = 'golf-v45';
+const APP_VERSION = 'golf-v46';
 let currentCourse = 'Wood Ranch';
 let roundDate = localDateStr();
 let roundId = '';
@@ -469,7 +469,7 @@ function labelPool(p) {
 function playerLabel(p) {
   if (!p) return '';
   const initials = playerInitials(p);
-  if (!initials) return String(p.id || '');
+  if (!initials) return isPlayerId(p.id) ? '' : String(p.id || '');
   const group = labelPool(p).filter(x => playerInitials(x) === initials);
   if (group.length < 2) return initials;
   const idx = group.findIndex(x => x.id === p.id);
@@ -479,6 +479,28 @@ function findPlayer(id) {
   if (id == null || id === '') return null;
   const raw = String(id);
   return holePlayers.find(x => x.id === raw) || players.find(x => x.id === raw) || holePlayers.find(x => x.id === canonPlayerId(raw)) || players.find(x => x.id === canonPlayerId(raw)) || null;
+}
+function labelFor(id) {
+  const raw = String(id || '');
+  const p = findPlayer(raw);
+  if (p) {
+    const label = playerLabel(p);
+    if (label && !isPlayerId(label)) return label;
+  }
+  try {
+    const book = JSON.parse(localStorage.getItem('golf-players') || '[]');
+    if (!Array.isArray(book)) throw new Error('book');
+    const rec = book.find(b => b && (b.id === raw || b.id === canonPlayerId(raw)));
+    if (rec && rec.initials) {
+      const initials = String(rec.initials).toUpperCase();
+      const group = book.filter(b => String(b.initials || '').toUpperCase() === initials);
+      if (group.length < 2) return initials;
+      const idx = group.findIndex(b => b.id === rec.id);
+      return idx <= 0 ? initials : initials + (idx + 1);
+    }
+  } catch (e) {}
+  if (!isPlayerId(raw)) return canonPlayerId(raw);
+  return '';
 }
 function matchNames() {
   const ready = players.filter(p => p.initials);
@@ -2477,7 +2499,7 @@ function missedEntryWarnings() {
       if (!entered.length || entered.length === holes.length) return;
       const missed = holes.filter(h => !scoreEntered(i, h) && laterScoreExists(h));
       if (!missed.length) return;
-      lines.push(p.id + ' missing ' + missed.map(h => 'hole ' + cardHoleLabel(h)).join(' and '));
+      lines.push(labelFor(p.id) + ' missing ' + missed.map(h => 'hole ' + cardHoleLabel(h)).join(' and '));
     });
   });
   return lines;
@@ -2773,7 +2795,7 @@ function playoffStandingHtml(name, a, b) {
   const rows = playoffProgress(name, a, b);
   if (!rows.length) return '';
   return '<p class="playoffhead">Playoff</p><table class="playoffgrid">' + rows.map(row => {
-    const scores = a.concat(b).map(id => '<td>' + esc(id) + ' ' + (row.gross[id] != null ? row.gross[id] : '') + '</td>').join('');
+    const scores = a.concat(b).map(id => '<td>' + esc(labelFor(id)) + ' ' + (row.gross[id] != null ? row.gross[id] : '') + '</td>').join('');
     return '<tr><th>' + playoffHoleNo(row.i) + '</th>' + scores + '<td>' + playoffStatus(row.score, a, b) + '</td></tr>';
   }).join('') + '</table>';
 }
@@ -2947,7 +2969,7 @@ function junkStandingHtml(a, b, matchIds, bet) {
 function junkShareLine(nets) {
   const ids = Object.keys(nets).filter(id => nets[id]);
   if (!ids.length) return '';
-  return 'Junk ' + ids.map(id => id + ' ' + cashText(nets[id])).join(', ');
+  return 'Junk ' + ids.map(id => labelFor(id) + ' ' + cashText(nets[id])).join(', ');
 }
 function hcpLabel(p) {
   if (!p) return '';
@@ -2965,10 +2987,7 @@ function sidesOf(name) {
   return { a: a, b: b, isBox: isBox };
 }
 function teamTag(ids) {
-  const list = (ids || []).map(id => {
-    const p = findPlayer(id);
-    return p ? playerLabel(p) : canonPlayerId(id);
-  }).filter(Boolean);
+  const list = (ids || []).map(labelFor).filter(Boolean);
   if (!list.length) return '';
   if (list.every(id => id.length === 1)) return list.join('');
   return list.join('+');
@@ -2984,10 +3003,7 @@ function matchLabel(name) {
   return teamTag([canonPlayerId(left)]) + ' v ' + right;
 }
 function payJoin(ids) {
-  return (ids || []).map(id => {
-    const p = findPlayer(id);
-    return p ? playerLabel(p) : canonPlayerId(id);
-  }).filter(Boolean).join('+');
+  return (ids || []).map(labelFor).filter(Boolean).join('+');
 }
 function teamMoneyLine(losers, winners, eachAmt, summary) {
   const per = Math.round((Number(eachAmt) || 0) * 100) / 100;
@@ -3443,9 +3459,9 @@ function thruText() {
   return n ? 'Thru ' + n : '';
 }
 function sharePlayerName(p) {
-  const setup = (players || []).find(x => String(x.initials || '').toUpperCase() === p.id);
+  const setup = (players || []).find(x => x.id === p.id) || (players || []).find(x => String(x.initials || '').toUpperCase() === p.id);
   const full = setup && String(setup.name || '').trim();
-  return full || p.id;
+  return full || labelFor(p.id);
 }
 function shareMeasurer() {
   const probe = document.createElement('span');
@@ -3542,7 +3558,7 @@ function shareText() {
     const sums = holePlayers.map((p, i) => nineSum(i, holes));
     let width = 2;
     sums.forEach(n => { if (n != null) width = Math.max(width, String(Math.round(n)).length); });
-    const prefixes = holePlayers.map((p, i) => p.id + ' = ' + (sums[i] == null ? FIG.repeat(width) : fit(sums[i], width)));
+    const prefixes = holePlayers.map((p, i) => labelFor(p.id) + ' = ' + (sums[i] == null ? FIG.repeat(width) : fit(sums[i], width)));
     let target = 0;
     prefixes.forEach(text => { target = Math.max(target, widthOf(text)); });
     const lead = target > 0 ? indent(target) + FIG : '';
@@ -3569,7 +3585,7 @@ function shareText() {
   };
   holePlayers.forEach((p, i) => {
     if (gross18[i] == null) return;
-    lines.push(p.id);
+    lines.push(labelFor(p.id));
     lines.push('18 = ' + numText(gross18[i]));
     lines.push('Total = ' + numText(gross18[i] - courseHandicap(p)));
     lines.push('');
@@ -3589,13 +3605,13 @@ function shareText() {
       if (ownStrokes(i, h) > 0) up.push(cardHoleLabel(h));
       else miss.push(cardHoleLabel(h));
     });
-    if (birdH.length) birds.push(p.id + ' ' + birdH.join(', '));
+    if (birdH.length) birds.push(labelFor(p.id) + ' ' + birdH.join(', '));
     if (up.length) {
-      if (!miss.length) strokes.push(p.id + ' all');
-      else if (miss.length < up.length && miss.length <= 6) strokes.push(p.id + ' all but ' + miss.join(', '));
-      else strokes.push(p.id + ' ' + up.join(', '));
+      if (!miss.length) strokes.push(labelFor(p.id) + ' all');
+      else if (miss.length < up.length && miss.length <= 6) strokes.push(labelFor(p.id) + ' all but ' + miss.join(', '));
+      else strokes.push(labelFor(p.id) + ' ' + up.join(', '));
     }
-    if (xs.length) picked.push(p.id + ' ' + xs.join(', '));
+    if (xs.length) picked.push(labelFor(p.id) + ' ' + xs.join(', '));
   });
   if (birds.length) lines.push('Birdies', ...birds, '');
   if (strokes.length) lines.push('Strokes', ...strokes, '');
@@ -3935,7 +3951,7 @@ function holeStanding() {
       const simN = simulateMatch(name, a, b);
       const nassau = nassauStatusLines(simN, simN.bet, true, { void0: segmentVoid(matchIds, 0), void1: segmentVoid(matchIds, 1), voidAll: segmentVoid(matchIds, 0) || segmentVoid(matchIds, 1), asStand: betsAsTheyStand(name, a, b) });
       const nassauHtml = nassau.length ? '<p>' + nassau.join('<br>') + '</p>' : '';
-      return '<div class="mp-block"><p><b>' + name + '</b> 18-hole match<br>' + matchIds.map(id => { const p = holePlayers.find(x => x.id === id); return id + ' ' + hcpLabel(p); }).join(' · ') + '<br>' + status + '</p>' + nineTableMp(h0) + nineTableMp(h1) + po + form + nassauHtml + junkStandingHtml(a, b, matchIds, betEarly) + '</div>';
+      return '<div class="mp-block"><p><b>' + esc(matchLabel(name)) + '</b> 18-hole match<br>' + matchIds.map(id => { const p = holePlayers.find(x => x.id === id); return labelFor(id) + ' ' + hcpLabel(p); }).join(' · ') + '<br>' + status + '</p>' + nineTableMp(h0) + nineTableMp(h1) + po + form + nassauHtml + junkStandingHtml(a, b, matchIds, betEarly) + '</div>';
     }
     let score = 0, played = 0;
     let lastThru = null;
@@ -3947,7 +3963,7 @@ function holeStanding() {
       score += an < bn ? 1 : an > bn ? -1 : 0;
       played += 1;
     }
-    if (!played && !segmentVoid(matchIds, 0) && !segmentVoid(matchIds, 1)) return '<p><b>' + name + '</b> ' + matchIds.map(id => { const p = holePlayers.find(x => x.id === id); return id + ' ' + hcpLabel(p); }).join(' · ') + '<br>No holes yet.</p>';
+    if (!played && !segmentVoid(matchIds, 0) && !segmentVoid(matchIds, 1)) return '<div class="mstand"><p><b>' + esc(matchLabel(name)) + '</b> No holes yet.<br>' + matchIds.map(id => { const p = holePlayers.find(x => x.id === id); return labelFor(id) + ' ' + hcpLabel(p); }).join(' · ') + '</p></div>';
     const label = arrowMark(score);
     const say = n => arrowMark(n);
     const sim = simulateMatch(name, a, b);
@@ -3985,9 +4001,12 @@ function holeStanding() {
     const nineTable = holes => pressGridHtml(holes, sim, bet);
     const h0 = holesOfNine(0), h1 = holesOfNine(1);
     const openMoney = !asStand && (((frontLeg && frontLeg.played) && !frontPay) || ((backLeg && backLeg.played) && !backPay) || (Number(bet.overall) && ((frontLeg && frontLeg.played) || (backLeg && backLeg.played)) && !(legSettled(frontLeg) && legSettled(backLeg)) && !voidAll));
-    const running = dollars ? (dollars > 0 ? b.join('+') : a.join('+')) + ' +' + dollarText(dollars) : (openMoney ? 'in progress' : 'even');
-    const hcps = matchIds.map(id => { const p = holePlayers.find(x => x.id === id); return id + ' ' + hcpLabel(p); }).join(' · ');
-    return '<div class="mstand"><p><b>' + name + '</b> ' + running + '<br>' + label + (played ? ' thru ' + thruCount(matchIds) : '') + '<br>' + hcps + (void0 || void1 ? ' · void nine' : '') + '</p>' + nineTable(h0) + nineTable(h1) + junkStandingHtml(a, b, matchIds, bet) + '</div>';
+    const thru = played ? thruCount(matchIds) : 0;
+    const matchStatus = label + (thru ? ' thru ' + thru : '');
+    const moneyStatus = dollars ? (dollars > 0 ? payJoin(b) : payJoin(a)) + ' +' + dollarText(dollars) : (openMoney ? 'in progress' : '');
+    const running = moneyStatus ? matchStatus + ' · ' + moneyStatus : matchStatus;
+    const hcps = matchIds.map(id => { const p = holePlayers.find(x => x.id === id); return labelFor(id) + ' ' + hcpLabel(p); }).join(' · ');
+    return '<div class="mstand"><p><b>' + esc(matchLabel(name)) + '</b> ' + running + '<br>' + hcps + (void0 || void1 ? ' · void nine' : '') + '</p>' + nineTable(h0) + nineTable(h1) + junkStandingHtml(a, b, matchIds, bet) + '</div>';
   }).join('');
 }
 function splitComp(amount, a, b) {
@@ -4181,16 +4200,16 @@ function settle() {
   const playerLines = holePlayers.map(p => {
     const v = roll[p.id] || 0;
     const cls = v > 0 ? ' class="up"' : v < 0 ? ' class="dn"' : '';
-    return '<p' + cls + '><b>' + esc(p.id) + '</b> ' + cashText(v) + '</p>';
+    return '<p' + cls + ' data-net-id="' + esc(p.id) + '"><b>' + esc(playerLabel(p)) + '</b> ' + cashText(v) + '</p>';
   }).join('');
   const anyRoll = holePlayers.some(p => roll[p.id]);
   const ovLines = holePlayers.map(p => { const text = playerOverrideText(p.id); return text ? '<p class="junk-ov">' + esc(text) + '</p>' : ''; }).join('');
-  const math = '<div class="settle-math">' + (cancelled || anyRoll ? '<p><b>Summary</b></p>' + (cancelled ? holePlayers.map(p => '<p><b>' + esc(p.id) + '</b> ' + cashText(0) + '</p>').join('') : playerLines) : '<p><b>No money owed.</b></p>') + '<p><b>Details</b></p>' + ovLines + '</div>';
+  const math = '<div class="settle-math">' + (cancelled || anyRoll ? '<p><b>Summary</b></p>' + (cancelled ? holePlayers.map(p => '<p data-net-id="' + esc(p.id) + '"><b>' + esc(playerLabel(p)) + '</b> ' + cashText(0) + '</p>').join('') : playerLines) : '<p><b>No money owed.</b></p>') + '<p><b>Details</b></p>' + ovLines + '</div>';
   const viewBtn = (id, label) => '<button type="button" data-settle-view="' + id + '" class="' + (settleView === id ? 'on' : '') + '">' + label + '</button>';
   const views = '<div class="settle-views">' + viewBtn('pot', 'Cash pot') + viewBtn('match', 'By match') + viewBtn('both', 'Both') + '</div>';
   const debtors = holePlayers.filter(p => (roll[p.id] || 0) < 0).sort((x, y) => roll[x.id] - roll[y.id]);
   const creditors = holePlayers.filter(p => (roll[p.id] || 0) > 0).sort((x, y) => roll[y.id] - roll[x.id]);
-  const potRows = debtors.map(p => '<p class="potline dn" data-id="' + esc(p.id) + '" data-net="' + roll[p.id] + '"><span>' + esc(p.id) + ' puts in</span><span>' + dollarText(roll[p.id]) + '</span></p>').concat(creditors.map(p => '<p class="potline up" data-id="' + esc(p.id) + '" data-net="' + roll[p.id] + '"><span>' + esc(p.id) + ' takes</span><span>' + dollarText(roll[p.id]) + '</span></p>')).join('');
+  const potRows = debtors.map(p => '<p class="potline dn" data-id="' + esc(p.id) + '" data-net="' + roll[p.id] + '"><span>' + esc(playerLabel(p)) + ' puts in</span><span>' + dollarText(roll[p.id]) + '</span></p>').concat(creditors.map(p => '<p class="potline up" data-id="' + esc(p.id) + '" data-net="' + roll[p.id] + '"><span>' + esc(playerLabel(p)) + ' takes</span><span>' + dollarText(roll[p.id]) + '</span></p>')).join('');
   const pot = '<div class="settle-pot"' + (settleView === 'match' ? ' hidden' : '') + '><p><b>Cash pot</b></p>' + (potRows || '<p>Even</p>') + '<p class="potbal" data-pot-in="' + potIn + '" data-pot-out="' + potOut + '">In ' + dollarText(potIn) + ' = Out ' + dollarText(potOut) + '</p></div>';
   const sections = lines.map(line => {
     const bits = [];
@@ -4198,11 +4217,11 @@ function settle() {
       const chunk = line.byPlayer[id];
       if (!chunk) return;
       const head = '<p class="comp"><b>' + esc(shortMatch(line.name)) + '</b></p>';
-      bits.push(chunk.split(head).join('<p class="comp"><b>' + esc(id) + '</b></p>'));
+      bits.push(chunk.split(head).join('<p class="comp"><b>' + esc(labelFor(id)) + '</b></p>'));
     });
     else if (line.html) bits.push(line.html);
     const said = line.owed ? paySentence(line.a, line.b, line.owed) : '';
-    return '<section class="settle-match" data-match="' + esc(line.name) + '"><p class="msec-title"><b>' + esc(line.name) + '</b></p>' + bits.join('') + (said ? '<p class="whyline teamline">' + esc(said) + '</p>' : '') + '</section>';
+    return '<section class="settle-match" data-match="' + esc(line.name) + '"><p class="msec-title"><b>' + esc(matchLabel(line.name)) + '</b></p>' + bits.join('') + (said ? '<p class="whyline teamline">' + esc(said) + '</p>' : '') + '</section>';
   }).join('');
   const why = '<div class="settle-why"' + (settleView === 'pot' ? ' hidden' : '') + '><p><b>By match</b></p>' + (sections || '<p>No matches on.</p>') + '</div>';
   const folds = holePlayers.map(p => {
@@ -4238,7 +4257,7 @@ function detail() {
     const an = sideNet(sides.a, h, sides.a.concat(sides.b)), bn = sideNet(sides.b, h, sides.a.concat(sides.b));
     cells.push('<td>' + (an < bn ? 'up' : an > bn ? 'dn' : 'AS') + '</td>');
   }
-  el.innerHTML = '<p>' + detailName + '</p><table><tr>' + playedHoles().map(h => '<th>' + (h + 1) + '</th>').join('') + '</tr><tr>' + cells.join('') + '</tr></table>';
+  el.innerHTML = '<p>' + esc(shortMatch(detailName)) + '</p><table><tr>' + playedHoles().map(h => '<th>' + (h + 1) + '</th>').join('') + '</tr><tr>' + cells.join('') + '</tr></table>';
 }
 function pressLegLine(leg) {
   const kind = leg.manual ? 'Manual' : 'Auto';
@@ -4523,7 +4542,7 @@ function holeBirdieLabel() {
       if (!units) return;
       labels[birdieName(units)] = true;
     });
-    Object.keys(labels).forEach(label => bits.push(esc(p.id) + ' ' + label));
+    Object.keys(labels).forEach(label => bits.push(esc(labelFor(p.id)) + ' ' + label));
   });
   return bits.length ? '<p>' + bits.join(' · ') + '</p>' : '';
 }
@@ -4596,7 +4615,7 @@ function holeJunkText() {
     JUNK_DEFS.forEach(def => {
       if (def.auto || !typeOn(def.id)) return;
       const n = def.kp ? Number(mark.KP) || 0 : Number(mark[def.id]) || 0;
-      if (n) bits.push(p.id + ' ' + def.name + (n > 1 ? ' ×' + n : ''));
+      if (n) bits.push(labelFor(p.id) + ' ' + def.name + (n > 1 ? ' ×' + n : ''));
     });
   });
   return bits.join(' · ');
@@ -4874,7 +4893,7 @@ function drawHole() {
         } else {
           const partners = holePlayers.filter(x => !boxIds.includes(x.id) && x.id !== p.id).map(x => x.id);
           total = partners.length * perMatch;
-          matchLabel = partners.map(partner => p.id + '+' + partner + ' ' + dollarText(perMatch)).join(', ');
+          matchLabel = partners.map(partner => labelFor(p.id) + '+' + labelFor(partner) + ' ' + dollarText(perMatch)).join(', ');
         }
         rows.push({ player: p.id, hole: h + 1, type, matches: matchLabel, total });
       };
@@ -4905,7 +4924,7 @@ function drawHole() {
           const partners = groups[k];
           const perMatch = units * rate;
           const total = partners.length * perMatch;
-          const matchLabel = partners.map(id => p.id + '+' + id + ' ' + dollarText(perMatch)).join(', ');
+          const matchLabel = partners.map(id => labelFor(p.id) + '+' + labelFor(id) + ' ' + dollarText(perMatch)).join(', ');
           rows.push({ player: p.id, hole: h + 1, type: birdieName(units), matches: matchLabel, total });
         });
       }
@@ -5123,7 +5142,7 @@ function stepHole(dir) {
   drawHole();
 }
 function missingNames(h) {
-  return holePlayers.filter((p, i) => !holeScores[i] || holeScores[i][h] == null).map(p => p.id);
+  return holePlayers.filter((p, i) => !holeScores[i] || holeScores[i][h] == null).map(p => playerLabel(p) || labelFor(p.id));
 }
 function goNextHole() {
   const names = missingNames(holeNo);
@@ -5495,7 +5514,7 @@ function roundInitials(r) {
   const list = (r && r.players) || [];
   return list.map(p => {
     const initials = playerInitials(p);
-    if (!initials) return String(p.id || '');
+    if (!initials) return isPlayerId(p.id) ? '' : String(p.id || '');
     const group = list.filter(x => playerInitials(x) === initials);
     if (group.length < 2) return initials;
     const idx = group.findIndex(x => x.id === p.id);
@@ -6352,7 +6371,7 @@ function readRoundNets() {
     if (label === 'Settle up' || label === 'No money owed.') { summary = false; continue; }
     if (ps[i].classList.contains('settlewho') || ps[i].classList.contains('settleup')) continue;
     if (!b) continue;
-    const player = holePlayers.find(x => x.id === label);
+    const player = holePlayers.find(x => x.id === (ps[i].getAttribute('data-net-id') || label));
     const key = playerMoneyKey(player || { id: label });
     if (!key) continue;
     const rest = (ps[i].textContent || '').replace(b.textContent, '').trim();
@@ -6510,7 +6529,7 @@ function paintYearTotals() {
       const v = all[year].totals[name];
       const cls = v > 0 ? 'up' : v < 0 ? 'dn' : '';
       const who = findPlayer(name);
-      const shown = who && who.name ? who.name : (who ? playerLabel(who) : name);
+      const shown = who && who.name ? who.name : (who ? playerLabel(who) : labelFor(name));
       return '<p class="runline" data-year="' + esc(year) + '" data-player="' + esc(name) + '"><span>' + esc(shown) + '</span><span class="' + cls + '">' + cashText(v) + '</span></p>';
     }).join('');
   }).join('');
@@ -6650,7 +6669,7 @@ function refreshGate() {
     const hole = (holePlayers.length ? holeNo : (card && card.hole != null ? card.hole : 0)) + 1;
     const courseName = (holePlayers.length ? currentCourse : (card && card.course)) || currentCourse;
     const date = holePlayers.length ? roundDate : ((card && card.roundDate) || roundDate);
-    const who = cardPlayers.map(p => p.id).join(', ');
+    const who = cardPlayers.map(p => playerLabel(p) || labelFor(p.id)).filter(Boolean).join(', ');
     roundText.textContent = [courseName, formatDay(date), who, 'Hole ' + hole].filter(Boolean).join(' · ');
     if (roundStop) roundText.textContent += ' · ' + stopPhrase(roundStop);
     btn.disabled = false;

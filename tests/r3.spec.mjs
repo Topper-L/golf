@@ -2301,7 +2301,7 @@ test('only a tapped team match is charged after a Goldberg setup', async ({ page
     settle();
   });
   await expect(page.locator('.settle-match')).toHaveCount(1);
-  await expect(page.locator('.settle-match')).toContainText(team);
+  await expect(page.locator('.settle-match')).toContainText(team.replace(' vs ', ' v '));
   await expect(page.locator('#settle')).not.toContainText('TL vs WT');
   await expect(page.locator('.whyline')).not.toContainText('TL pay WT');
   await expect(page.locator('.whyline')).not.toContainText('WT pay TL');
@@ -3019,7 +3019,7 @@ test('Home shows the app version from the same string as the cache', async ({ pa
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const cache = (sw.match(/const CACHE = '([^']+)'/) || [])[1];
   const app = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
-  expect(cache).toBe('golf-v45');
+  expect(cache).toBe('golf-v46');
   expect(app).toBe(cache);
   await page.evaluate(() => showScreen('gate'));
   const line = page.locator('#appVersion');
@@ -3998,6 +3998,65 @@ test('a player keeps the same id after the name and initials change', async ({ p
   expect(ids.label).toBe('EE');
   await expect(page.locator('#scores .who').first()).toContainText('(EE)');
   await expect(page.locator('#scores .score').first()).toHaveText('5');
+});
+
+test('permanent ids stay off the screen and the match status matches the arrows', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    const roster = [
+      { id: 'p_va', name: 'Player A', initials: 'A' },
+      { id: 'p_vb', name: 'Player B', initials: 'B' },
+      { id: 'p_vc', name: 'Player C', initials: 'C' },
+      { id: 'p_vd', name: 'Player D', initials: 'D' },
+      { id: 'p_ve', name: 'Player E', initials: 'E' }
+    ];
+    players = roster.map(p => ({ id: p.id, name: p.name, initials: p.initials, tee: 'Blue', hcp: '0', box: false }));
+    holePlayers = players.map(p => ({ id: p.id, initials: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: false }));
+    holeScores = holePlayers.map(() => pars.map((p, h) => h < 9 ? p : null));
+    holeScores[0][0] = pars[0] - 1;
+    holeMarks = holePlayers.map(() => freshMarks());
+    amounts = {};
+    const bet = { on: true, first: 5, second: 5, overall: 5, press: 0, pressFront: 0, pressBack: 0, pressDown: 2, autoPress: false, pressMode: 'manual', player: {}, offers: [], manual: [] };
+    matchNames().side.forEach(name => {
+      amounts[name] = Object.assign({}, bet, { player: { p_va: 0, p_vb: 0, p_vc: 0, p_vd: 0, p_ve: 0 } });
+    });
+    junkTypes.greenie.on = false;
+    roundStop = null;
+    holeNo = 8;
+    startAt = 0;
+    playedThru = 8;
+    ninesPlayed = null;
+    roundId = 'ids-hidden';
+    syncPlayedNines();
+    drawHole();
+    showScreen('standing');
+  });
+  const up = await page.locator('#cardStanding .mstand').filter({ hasText: 'A v B' }).innerText();
+  expect(up).toContain('▲1');
+  expect(up).toContain('thru 9');
+  expect(up).toContain('+$5');
+  expect(up.toLowerCase()).not.toContain('even');
+  const square = await page.locator('#cardStanding .mstand').filter({ hasText: 'C v D' }).innerText();
+  expect(square).toContain('AS');
+  expect(square).toContain('thru 9');
+  expect(square.toLowerCase()).not.toContain('even');
+  const chunks = [];
+  for (const name of ['score', 'standing', 'junk', 'card', 'settle', 'gate']) {
+    await page.evaluate(screen => showScreen(screen), name);
+    chunks.push(await page.locator('body').innerText());
+  }
+  const extra = await page.evaluate(() => {
+    statusSheetOpen = true;
+    paintStatusSheet();
+    pressSheetOpen = true;
+    drawPresses();
+    const sheet = id => { const el = document.getElementById(id); return el ? el.innerText : ''; };
+    return sheet('statusBody') + '\n' + sheet('presses') + '\n' + shareText();
+  });
+  const shown = chunks.join('\n') + '\n' + extra;
+  expect(shown).not.toContain('p_');
+  await expect(page.locator('#settle .msec-title').first()).not.toContainText('p_');
 });
 
 test('card mockups stay outside the app', async ({ page }) => {
