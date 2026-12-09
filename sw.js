@@ -1,7 +1,7 @@
 /* Network-first while online. Offline reads the versioned cache and never calls fetch. Bump CACHE to drop old copies. */
 /* Republish golf-v29. The Pages deploy for 5f18607 timed out in updating_pages. */
-const CACHE = 'golf-v41';
-const FILES = ['index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'golf-v44';
+const FILES = ['index.html', 'styles.css', 'js/courses.js', 'js/util.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
@@ -9,6 +9,12 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+self.addEventListener('message', event => {
+  if (!event.data || event.data.type !== 'golf-online') return;
+  const port = event.ports && event.ports[0];
+  if (port) port.postMessage(self.navigator.onLine === false);
 });
 
 self.addEventListener('fetch', event => {
