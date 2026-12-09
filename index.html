@@ -624,15 +624,23 @@ function setPlayerJunk(i, value) {
     amounts[name].player[id] = n;
   });
 }
+function syncFiveSome() {
+  if (players.length < 5) players.forEach(p => { if (p) p.box = false; });
+  setupBox = players.length === 5 && players.filter(p => p && p.box).length === 2;
+}
 function draw() {
   players.forEach(p => { if (p) p.tee = validTee(p.tee); });
+  syncFiveSome();
+  const showBox = players.length >= 5;
   document.getElementById('players').innerHTML = players.map((p, i) => {
     const tee = '<select class="tee" data-i="' + i + '" aria-label="Tee">' + courseData().tees.map(t => '<option' + (t === p.tee ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>';
     const hcp = '<span class="hcpstep"><button type="button" tabindex="-1" data-hcp-step="-1" data-i="' + i + '" aria-label="Lower handicap">−</button><span class="hcpval' + (String(p.hcp == null ? '' : p.hcp).trim() ? '' : ' need') + '" data-i="' + i + '" data-f="hcp" contenteditable="true" role="textbox" aria-label="Course handicap" inputmode="text">' + esc(hcpShown(p.hcp)) + '</span><button type="button" tabindex="-1" data-hcp-step="1" data-i="' + i + '" aria-label="Raise handicap">+</button></span>';
     const junk = '<span class="pjunk"><button type="button" tabindex="-1" data-pjunk-step="-1" data-i="' + i + '" aria-label="Decrease junk">−</button><input data-pjunk="1" data-i="' + i + '" inputmode="decimal" aria-label="Junk dollars" value="' + playerJunkValue(p) + '"><button type="button" tabindex="-1" data-pjunk-step="1" data-i="' + i + '" aria-label="Increase junk">+</button></span>';
     const initials = '<input class="initials' + (p.initials ? '' : ' need') + '" data-i="' + i + '" data-f="initials" value="' + esc(p.initials) + '" maxlength="3" autocapitalize="characters" aria-label="Initials">';
     const boxTitle = p.box ? 'In the box: on the 5-some team' : 'Not in the box';
-    return '<div class="pcard"><span class="slotlab lname">Name</span><span class="slotlab linit">Initials</span><span class="slotlab lhcp">Hcp</span><input class="name' + (p.name ? '' : ' need') + '" data-i="' + i + '" data-f="name" value="' + esc(p.name) + '" autocapitalize="words" aria-label="Name">' + initials + hcp + '<span class="slotlab ltee">Tee</span><span class="slotlab lbox">Box</span><span class="slotlab ljunk">Junk $</span><div class="tee-x">' + tee + '<button type="button" tabindex="-1" data-remove="' + i + '" class="remove" aria-label="Remove" title="Remove">✕</button></div><button type="button" tabindex="-1" data-box="' + i + '" class="box' + (p.box ? ' on' : '') + '" title="' + esc(boxTitle) + '" aria-label="' + esc(boxTitle) + '">' + (p.box ? 'In the box' : 'Box off') + '</button>' + junk + '</div>';
+    const boxLab = showBox ? '<span class="slotlab lbox">Box</span>' : '';
+    const boxBtn = showBox ? '<button type="button" tabindex="-1" data-box="' + i + '" class="box' + (p.box ? ' on' : '') + '" title="' + esc(boxTitle) + '" aria-label="' + esc(boxTitle) + '">' + (p.box ? 'In the box' : 'Box off') + '</button>' : '';
+    return '<div class="pcard"><span class="slotlab lname">Name</span><span class="slotlab linit">Initials</span><span class="slotlab lhcp">Hcp</span><input class="name' + (p.name ? '' : ' need') + '" data-i="' + i + '" data-f="name" value="' + esc(p.name) + '" autocapitalize="words" aria-label="Name">' + initials + hcp + '<span class="slotlab ltee">Tee</span>' + boxLab + '<span class="slotlab ljunk">Junk $</span><div class="tee-x">' + tee + '<button type="button" tabindex="-1" data-remove="' + i + '" class="remove" aria-label="Remove" title="Remove">✕</button></div>' + boxBtn + junk + '</div>';
   }).join('');
   drawBets();
   document.querySelectorAll('#players input').forEach(el => {
@@ -2989,6 +2997,14 @@ function junkShareLine(nets) {
   if (!ids.length) return '';
   return 'Junk ' + ids.map(id => labelFor(id) + ' ' + cashText(nets[id])).join(', ');
 }
+function matchHcpLine(ids) {
+  const bits = (ids || []).map(id => {
+    const p = holePlayers.find(x => x.id === id);
+    const n = p ? hcpLabel(p) : '';
+    return labelFor(id) + ' ' + (n || '0');
+  });
+  return 'Course hcp: ' + bits.join(', ');
+}
 function hcpLabel(p) {
   if (!p) return '';
   const raw = String(p.hcp == null ? '' : p.hcp).trim();
@@ -3969,7 +3985,7 @@ function holeStanding() {
       const simN = simulateMatch(name, a, b);
       const nassau = nassauStatusLines(simN, simN.bet, true, { void0: segmentVoid(matchIds, 0), void1: segmentVoid(matchIds, 1), voidAll: segmentVoid(matchIds, 0) || segmentVoid(matchIds, 1), asStand: betsAsTheyStand(name, a, b) });
       const nassauHtml = nassau.length ? '<p>' + nassau.join('<br>') + '</p>' : '';
-      return '<div class="mp-block"><p><b>' + esc(matchLabel(name)) + '</b> 18-hole match<br>' + matchIds.map(id => { const p = holePlayers.find(x => x.id === id); return labelFor(id) + ' ' + hcpLabel(p); }).join(' · ') + '<br>' + status + '</p>' + nineTableMp(h0) + nineTableMp(h1) + po + form + nassauHtml + junkStandingHtml(a, b, matchIds, betEarly) + '</div>';
+      return '<div class="mp-block"><p><b>' + esc(matchLabel(name)) + '</b> 18-hole match<br>' + esc(matchHcpLine(matchIds)) + '<br>' + status + '</p>' + nineTableMp(h0) + nineTableMp(h1) + po + form + nassauHtml + junkStandingHtml(a, b, matchIds, betEarly) + '</div>';
     }
     let score = 0, played = 0;
     let lastThru = null;
@@ -3981,7 +3997,7 @@ function holeStanding() {
       score += an < bn ? 1 : an > bn ? -1 : 0;
       played += 1;
     }
-    if (!played && !segmentVoid(matchIds, 0) && !segmentVoid(matchIds, 1)) return '<div class="mstand"><p><b>' + esc(matchLabel(name)) + '</b> No holes yet.<br>' + matchIds.map(id => { const p = holePlayers.find(x => x.id === id); return labelFor(id) + ' ' + hcpLabel(p); }).join(' · ') + '</p></div>';
+    if (!played && !segmentVoid(matchIds, 0) && !segmentVoid(matchIds, 1)) return '<div class="mstand"><p><b>' + esc(matchLabel(name)) + '</b> No holes yet.<br>' + esc(matchHcpLine(matchIds)) + '</p></div>';
     const label = arrowMark(score);
     const say = n => arrowMark(n);
     const sim = simulateMatch(name, a, b);
@@ -4023,7 +4039,7 @@ function holeStanding() {
     const matchStatus = label + (thru ? ' thru ' + thru : '');
     const moneyStatus = dollars ? (dollars > 0 ? payJoin(b) : payJoin(a)) + ' +' + dollarText(dollars) : (openMoney ? 'in progress' : '');
     const running = moneyStatus ? matchStatus + ' · ' + moneyStatus : matchStatus;
-    const hcps = matchIds.map(id => { const p = holePlayers.find(x => x.id === id); return labelFor(id) + ' ' + hcpLabel(p); }).join(' · ');
+    const hcps = matchHcpLine(matchIds);
     return '<div class="mstand"><p><b>' + esc(matchLabel(name)) + '</b> ' + running + '<br>' + hcps + (void0 || void1 ? ' · void nine' : '') + '</p>' + nineTable(h0) + nineTable(h1) + junkStandingHtml(a, b, matchIds, bet) + '</div>';
   }).join('');
 }
@@ -4718,6 +4734,7 @@ function drawHole() {
     const inner = (diff <= -2 || diff >= 2) ? '<span>' + n + '</span>' : String(n);
     return '<span class="shape ' + kind + '">' + inner + '</span>';
   };
+  const totStack = inner => '<span class="stack"><span class="dots"></span><span class="totmark">' + inner + '</span></span>';
   const totalCell = (i, holes, extra, style) => {
     let sum = 0, any = false, picked = false;
     holes.forEach(h => {
@@ -4727,7 +4744,8 @@ function drawHole() {
       any = true;
       if (holeScores[i][h] === 'X') picked = true;
     });
-    return '<td class="tot' + (extra ? ' ' + extra : '') + '"' + (style || '') + '>' + (any ? (picked ? '<span class="totx">' + sum + '<span class="xp">x</span></span>' : sum) : '') + '</td>';
+    const inner = any ? (picked ? '<span class="totx">' + sum + '<span class="xp">x</span></span>' : String(sum)) : '';
+    return '<td class="tot' + (extra ? ' ' + extra : '') + '"' + (style || '') + '>' + totStack(inner) + '</td>';
   };
   const boards = matchBoards();
   paintMatchPick();
@@ -4767,13 +4785,13 @@ function drawHole() {
     }).join('');
     const tot = order.map((p, i) => { const box = sideBox(sideMarks[i], 'b'); return totalCell(playerIndex(p), holes, box.cls, box.style); }).join('');
     const parTot = holes.reduce((n, h) => n + courseData().par[h], 0);
-    return '<table class="scorecard">' + colgroup + head + body + '<tr class="totrow"><td class="tot nine-lab">' + label + '</td><td class="tot hgap"></td><td class="tot">' + parTot + '</td>' + tot + '</tr></table>';
+    return '<table class="scorecard">' + colgroup + head + body + '<tr class="totrow"><td class="tot nine-lab">' + totStack('<span>' + label + '</span>') + '</td><td class="tot hgap"></td><td class="tot">' + totStack(String(parTot)) + '</td>' + tot + '</tr></table>';
   };
   const totalRow = () => {
     const holes = playedHoles();
     const tot = order.map((p, i) => { const box = sideBox(sideMarks[i], 'tb'); return totalCell(playerIndex(p), holes, box.cls, box.style); }).join('');
     const parTot = holes.reduce((n, h) => n + (courseData().par[h] || 0), 0);
-    return '<table class="scorecard grand">' + colgroup + '<tr class="totrow grand"><td class="tot nine-lab">Tot</td><td class="tot hgap"></td><td class="tot">' + parTot + '</td>' + tot + '</tr></table>';
+    return '<table class="scorecard grand">' + colgroup + '<tr class="totrow grand"><td class="tot nine-lab">' + totStack('<span>Tot</span>') + '</td><td class="tot hgap"></td><td class="tot">' + totStack(String(parTot)) + '</td>' + tot + '</tr></table>';
   };
   const gap = '<div class="card-gap"></div>';
   document.getElementById('card').innerHTML = sideTable(holesOfNine(0), nineHead(0)) + gap + sideTable(holesOfNine(1), nineHead(1)) + '<div class="card-gap tot-gap"></div>' + totalRow() + playoffCardHtml(column);
@@ -6830,7 +6848,7 @@ const HELP = {
   ]],
   'screen-setup': ['Setup', [
     ['Name, Initials, Hcp', 'Hcp is the course handicap. Junk $ is that player’s junk rate.'],
-    ['Box', 'In the box puts this player on the 5-some team.'],
+    ['Box', 'Shows only with 5 players. In the box puts that player on the 5-some team.'],
     ['Remove', 'Takes the player off this round.'],
     ['Recent', 'Added means that player is already in this round.'],
     ['Auto Press', 'Opens a press when a side is that many down.'],

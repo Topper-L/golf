@@ -913,7 +913,8 @@ test('betting setup is created, renamed, and still last-used after reload', asyn
   await expect(page.locator('#setupList')).toContainText("Andy's weekend");
   await expect(page.locator('#setupList .tag')).toContainText('Last used');
   await expect(page.locator('#dFirst')).toHaveValue('10');
-  expect(await page.evaluate(() => setupBox)).toBe(true);
+  expect(await page.evaluate(() => bettingSetups.find(s => s.name === "Andy's weekend").box)).toBe(true);
+  expect(await page.evaluate(() => setupBox)).toBe(false);
 });
 
 test('deleting the last-used setup falls back, then blanks the amounts', async ({ page }) => {
@@ -2089,7 +2090,11 @@ test('Card shows the 1st 9, 2nd 9, and Tot rows with the right totals', async ({
       showScreen('card');
       drawHole();
     }, n);
-    await page.locator('#card tr.totrow.grand').scrollIntoViewIfNeeded();
+    await page.locator('#card tr.totrow.grand').evaluate(el => {
+      const bar = document.getElementById('tabbar').getBoundingClientRect().height;
+      const top = el.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + bar + 12;
+      window.scrollTo(0, Math.max(0, top));
+    });
     const read = await page.evaluate(() => {
       const size = el => parseFloat(getComputedStyle(el).fontSize);
       return [...document.querySelectorAll('#card tr.totrow')].map(row => {
@@ -2260,7 +2265,8 @@ test('only a tapped team match is charged after a Goldberg setup', async ({ page
   await page.evaluate(() => {
     players.push(
       { id: 'GS', name: 'Gina Smith', initials: 'GS', tee: 'Blue', hcp: '8', box: false },
-      { id: 'LB', name: 'Lee Brown', initials: 'LB', tee: 'Blue', hcp: '10', box: false }
+      { id: 'LB', name: 'Lee Brown', initials: 'LB', tee: 'Blue', hcp: '10', box: false },
+      { id: 'EE', name: 'Player E', initials: 'EE', tee: 'Blue', hcp: '0', box: false }
     );
     players[0].box = true;
     players[1].box = true;
@@ -2288,7 +2294,7 @@ test('only a tapped team match is charged after a Goldberg setup', async ({ page
   await page.evaluate(() => {
     const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 4, 4, 3, 4, 5, 4, 3, 5];
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: p.hcp, box: !!p.box }));
-    holeScores = [pars.slice(), pars.map(p => p + 1), pars.slice(), pars.slice()];
+    holeScores = [pars.slice(), pars.map(p => p + 1), pars.slice(), pars.slice(), pars.slice()];
     holeMarks = holePlayers.map(() => freshMarks());
     holeNo = 0;
     startAt = 0;
@@ -2458,7 +2464,7 @@ test('every box match gets the setup Down of 2', async ({ page }) => {
     document.getElementById('dDown').value = '2';
     document.getElementById('dJunk').value = '3';
     const s = addSetupFromForm('Five down', '');
-    players = ['TL', 'NG', 'AC', 'DK'].map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'TL' || id === 'NG' }));
+    players = ['TL', 'NG', 'AC', 'DK', 'JL'].map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'TL' || id === 'NG' }));
     amounts = {};
     draw();
     pickSetup(s.id);
@@ -2468,7 +2474,6 @@ test('every box match gets the setup Down of 2', async ({ page }) => {
   });
   await page.locator('#apply').click();
   await page.evaluate(() => {
-    players.push({ name: 'JL', initials: 'JL', tee: 'Blue', hcp: '0', box: false });
     players[0].box = true;
     players[1].box = true;
     draw();
@@ -3664,8 +3669,9 @@ test('card selector is one row, partners stay together, and presses restart each
   await shot(page, 'v40-bar-h12-five');
   await page.evaluate(() => {
     const ids = ['LB', 'AM', 'TL', 'GS'];
-    players = ids.map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: '0', box: id === 'LB' || id === 'AM' }));
+    players = ids.map(id => ({ id: id, name: id, initials: id, tee: 'Blue', hcp: '0', box: false }));
     draw();
+    players.forEach(p => { p.box = p.id === 'LB' || p.id === 'AM'; });
     holePlayers = players.map(p => ({ id: p.initials, name: p.name, tee: 'Blue', hcp: '0', box: !!p.box }));
     amounts = {};
     matchNames().team.forEach(name => { amounts[name] = { on: true, first: 5, second: 5, overall: 5, press: 0, pressFront: 0, pressBack: 0, pressDown: 2, autoPress: false, player: {}, offers: [] }; });
@@ -4117,14 +4123,14 @@ test('labels, help, and the card rows stay clear for players A to E', async ({ p
   const rows = await page.evaluate(() => {
     const hole = [...document.querySelectorAll('#card table.scorecard tr[data-hole]')];
     const bg = el => getComputedStyle(el.querySelector('td.par')).backgroundColor;
-    const tot = document.querySelector('#card tr.totrow').getBoundingClientRect().height;
-    const grand = document.querySelector('#card tr.totrow.grand').getBoundingClientRect().height;
-    return { a: bg(hole[0]), b: bg(hole[1]), c: bg(hole[2]), hole: hole[0].getBoundingClientRect().height, tot, grand };
+    const holeH = hole[0].getBoundingClientRect().height;
+    const tots = [...document.querySelectorAll('#card tr.totrow')].map(el => el.getBoundingClientRect().height);
+    return { a: bg(hole[0]), b: bg(hole[1]), c: bg(hole[2]), hole: holeH, tots };
   });
   expect(rows.b).not.toBe(rows.a);
   expect(rows.a).toBe(rows.c);
-  expect(Math.abs(rows.tot - rows.hole)).toBeLessThan(3);
-  expect(Math.abs(rows.grand - rows.hole)).toBeLessThan(3);
+  expect(rows.tots).toHaveLength(3);
+  rows.tots.forEach(h => expect(Math.abs(h - rows.hole)).toBeLessThan(1));
   await page.locator('#helpBtn').click();
   await expect(page.locator('#helpTitle')).toHaveText('Card');
   await page.locator('#helpDone').click();
@@ -4139,6 +4145,50 @@ test('labels, help, and the card rows stay clear for players A to E', async ({ p
   await page.locator('#helpBtn').click();
   await expect(page.locator('#helpTitle')).toHaveText('Settle');
   await page.locator('#helpDone').click();
+});
+
+test('the box button shows only when five players are in the round', async ({ page }) => {
+  await page.evaluate(() => {
+    currentCourse = 'Wood Ranch';
+    players = ['A', 'B', 'C', 'D'].map(ch => ({ id: 'p_' + ch.toLowerCase(), name: 'Player ' + ch, initials: ch, tee: 'Blue', hcp: '0', box: ch === 'A' }));
+    draw();
+    showScreen('setup');
+  });
+  await expect(page.locator('#players button.box')).toHaveCount(0);
+  expect(await page.evaluate(() => players.every(p => !p.box))).toBe(true);
+  await page.locator('#add').click();
+  await expect(page.locator('#players button.box')).toHaveCount(5);
+  await page.locator('#players button.box').nth(0).click();
+  await page.locator('#players button.box').nth(1).click();
+  expect(await page.evaluate(() => setupBox)).toBe(true);
+  await page.locator('.pcard').last().locator('button.remove').click();
+  await expect(page.locator('#players button.box')).toHaveCount(0);
+  expect(await page.evaluate(() => players.length === 4 && players.every(p => !p.box) && setupBox === false)).toBe(true);
+});
+
+test('the match line names course handicap, and strokes still come off the low player', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    players = [
+      { id: 'p_a', name: 'Player A', initials: 'A', tee: 'Blue', hcp: '5', box: false },
+      { id: 'p_b', name: 'Player B', initials: 'B', tee: 'Blue', hcp: '12', box: false }
+    ];
+    holePlayers = players.map(p => ({ id: p.id, initials: p.initials, name: p.name, tee: 'Blue', hcp: p.hcp, box: false }));
+    holeScores = holePlayers.map(() => pars.slice());
+    holeMarks = holePlayers.map(() => freshMarks());
+    amounts = { 'p_a vs p_b': { on: true, first: 5, second: 5, overall: 5, press: 0, pressFront: 0, pressBack: 0, pressDown: 2, autoPress: false, pressMode: 'manual', player: { p_a: 0, p_b: 0 }, offers: [], manual: [] } };
+    roundStop = null; holeNo = 0; startAt = 0; playedThru = 17; ninesPlayed = null;
+    syncPlayedNines();
+    drawHole();
+    showScreen('standing');
+  });
+  await expect(page.locator('#cardStanding .mstand').first()).toContainText('Course hcp: A 5, B 12');
+  const strokes = await page.evaluate(() => ({
+    a: strokesReceived(['p_a', 'p_b'], 'p_a'),
+    b: strokesReceived(['p_a', 'p_b'], 'p_b')
+  }));
+  expect(strokes).toEqual({ a: 0, b: 7 });
 });
 
 test('card mockups stay outside the app', async ({ page }) => {

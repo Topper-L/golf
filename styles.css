@@ -42,7 +42,7 @@
   #card table.scorecard tr[data-hole]:nth-child(even) td { background:#d7e8dc; }
   #card table.scorecard tr[data-hole]:nth-child(odd) td { background:#f4faf6; }
   #card tr.current td, #card table.scorecard tr.current td { background:#e4f0e6; }
-  #card tr.totrow td, #card .tot { position:relative; z-index:6; font-weight:750; background:#e7efe6; color:#1c2b22; border-top:1px solid #c5d4c8; box-sizing:border-box; height:calc(2.55em + 6px); min-height:calc(2.55em + 6px); padding:3px 0; vertical-align:middle; }
+  #card tr.totrow td, #card .tot { position:relative; z-index:6; font-weight:750; background:#e7efe6; color:#1c2b22; border-top:0; box-shadow:inset 0 1px 0 #c5d4c8; padding:3px 0; vertical-align:middle; height:auto; min-height:0; }
   #card td.par { color:#6b7c72; font-weight:500; }
   #screen-card #card.hscroll { overflow:visible; }
   #card table.scorecard { table-layout:fixed; }
@@ -73,7 +73,12 @@
   #standing .playoffhead, #cardStanding .playoffhead { margin:10px 0 4px; font-weight:750; color:#1c2b22; }
   #card table.scorecard td, #card table.scorecard th { text-align:center; }
   #card tr.totrow td:first-child { white-space:nowrap; }
-  #card tr.totrow td.nine-lab { overflow:hidden; text-align:left; font-size:0.72em !important; letter-spacing:-0.03em; }
+  #card tr.totrow td.nine-lab { overflow:visible; text-align:left; font-size:0.72em !important; letter-spacing:-0.03em; }
+  #card tr.totrow .stack { font-size:var(--card) !important; }
+  #card .totmark { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; height:1.7em; min-height:1.7em; min-width:1.7em; padding:0; line-height:1; font-weight:750; }
+  #card tr.totrow td.nine-lab .stack { align-items:flex-start; }
+  #card tr.totrow td.nine-lab .totmark { justify-content:flex-start; min-width:0; }
+  #card tr.totrow td.nine-lab .totmark > span { font-size:0.72em; letter-spacing:-0.03em; white-space:nowrap; }
   #card tr.totrow td.nine-lab sup { font-size:0.65em; font-weight:650; line-height:0; }
   .card-gap.tot-gap { height:8px; }
   #card .num { font-weight:700; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; }
