@@ -36,6 +36,7 @@ try {
 </header>
 <div class="wrap">
   <p id="storageWarn" class="storage-warn" hidden></p>
+  <p id="syncStatus" class="sync-status" hidden></p>
   <section id="screen-gate" class="screen on">
     <div class="card">
       <h2>Resume</h2>
@@ -263,6 +264,7 @@ try {
 <script src="js/engine/nassau.js"></script>
 <script src="js/engine/box.js"></script>
 <script src="js/engine/junk.js"></script>
+<script src="js/sync.js"></script>
 <script>
 const APP_VERSION = 'golf-v50';
 let currentCourse = 'Wood Ranch';
@@ -2160,7 +2162,10 @@ function playerBook() {
   if (changed) savePlayerBook(list);
   return list;
 }
-function savePlayerBook(list) { storeSet('golf-players', JSON.stringify(list), 'players'); }
+function savePlayerBook(list) {
+  if (storeSet('golf-players', JSON.stringify(list), 'players') && typeof syncStamp === 'function') syncStamp('golf-players-at');
+  if (typeof syncAfterSave === 'function') syncAfterSave();
+}
 function rememberPlayers() {
   const book = playerBook();
   const now = Date.now();
@@ -4504,6 +4509,7 @@ function drawHole() {
 }
 function saveCard() {
   try {
+    if (typeof syncTouchHole === 'function' && roundId) syncTouchHole(roundId, holeNo);
     storeSet('golf-card', JSON.stringify({
       players: holePlayers,
       scores: holeScores,
@@ -4523,6 +4529,7 @@ function saveCard() {
       quickScores: !!quickScores,
       sandyRule: sandyRule === 'updown' ? 'updown' : 'each'
     }));
+    if (typeof syncAfterSave === 'function') syncAfterSave();
   } catch (e) {}
 }
 ['standing', 'cardStanding'].forEach(id => {
@@ -4946,7 +4953,9 @@ function roundArchive() {
   try { return JSON.parse(storageLoad('golf-rounds') || '[]'); } catch (e) { return []; }
 }
 function saveRoundArchive(list) {
+  if (typeof syncNoteArchive === 'function') syncNoteArchive(list);
   if (storeSet('golf-rounds', JSON.stringify(list), 'saved rounds')) askPersist();
+  if (typeof syncAfterSave === 'function') syncAfterSave();
 }
 function playerKeyOf(list) {
   return (list || []).map(p => p.id).join();
@@ -6016,7 +6025,8 @@ function yearBuckets() {
   } catch (e) { return {}; }
 }
 function saveYearBuckets(all) {
-  storeSet('golf-year-totals', JSON.stringify(all), 'year totals');
+  if (storeSet('golf-year-totals', JSON.stringify(all), 'year totals') && typeof syncStamp === 'function') syncStamp('golf-totals-at');
+  if (typeof syncAfterSave === 'function') syncAfterSave();
 }
 function rememberYearRound(r) {
   const year = roundYear(r);
@@ -6087,7 +6097,7 @@ function paintYearTotals() {
 }
 function clearMoneyHistory() {
   const now = appNow().toISOString();
-  try { storageSave('golf-money-start', now); } catch (e) {}
+  try { storageSave('golf-money-start', now); if (typeof syncStamp === 'function') syncStamp('golf-totals-at'); } catch (e) {}
   const list = roundArchive().map(r => {
     if (!r || typeof r !== 'object') return r;
     const copy = Object.assign({}, r);
@@ -6333,7 +6343,8 @@ drawSaved();
 setFont(currentFont());
 showScreen('gate');
 const appVersionEl = document.getElementById('appVersion');
-if (appVersionEl) appVersionEl.textContent = 'Version ' + String(APP_VERSION).replace(/^golf-/, '');
+if (appVersionEl) appVersionEl.textContent = 'Version ' + (typeof VERSION === 'string' ? VERSION : String(APP_VERSION).replace(/^golf-/, ''));
+if (typeof syncBoot === 'function') syncBoot();
 offerSetupImport();
 openScoreLink();
 window.addEventListener('hashchange', openScoreLink);
