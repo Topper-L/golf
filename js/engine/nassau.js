@@ -242,6 +242,34 @@ function engNassauMoney(state, name, a, b, info) {
     front: front, back: back, backAmt: backAmt, frontPress: frontPress, backPress: backPress,
     frontPressLegs: frontPressLegs, backPressLegs: backPressLegs, overall: overall,
     frontPay: frontPay, backPay: backPay, overallReady: overallReady, allDay: allDay, voidAll: voidAll,
-    frontLeg: frontLeg, backLeg: backLeg, mp: mp, mpPay: mpPay, nassau: nassau
+    frontLeg: frontLeg, backLeg: backLeg, mp: mp, mpPay: mpPay, nassau: nassau, bet: bet
   };
+}
+function engBetsAsTheyStand(state, name, a, b, stoppedAsIs) {
+  if (stoppedAsIs) return true;
+  if (!name || !a || !b) return false;
+  const bet = engAmountFor(state.amounts, name) || {};
+  if (!bet.mp18) return false;
+  const mp = engMatchPlay(state, name, a, b);
+  if (mp.closed || (mp.playoff && mp.playoff.winner)) return true;
+  return mp.played >= engOrder(state).length && !!mp.score;
+}
+function engPlayoffProgress(state, name, a, b) {
+  const order = engOrder(state);
+  const ids = a.concat(b);
+  const rounds = (state.playoffs && state.playoffs[name]) || [];
+  let score = 0;
+  const rows = [];
+  for (let i = 0; i < rounds.length; i++) {
+    const h = order[i];
+    if (h == null) break;
+    const gross = rounds[i].scores || {};
+    if (!ids.every(id => gross[id] != null && gross[id] !== '')) break;
+    const an = engBestGross(state, a, h, gross, ids), bn = engBestGross(state, b, h, gross, ids);
+    if (an === 99 || bn === 99) break;
+    score += an < bn ? 1 : an > bn ? -1 : 0;
+    rows.push({ i: i, h: h, gross: gross, score: score });
+    if (score !== 0) break;
+  }
+  return rows;
 }

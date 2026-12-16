@@ -3024,7 +3024,7 @@ test('Home shows the app version from the same string as the cache', async ({ pa
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const cache = (sw.match(/const CACHE = '([^']+)'/) || [])[1];
   const app = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
-  expect(cache).toBe('golf-v49');
+  expect(cache).toBe('golf-v50');
   expect(app).toBe(cache);
   await page.evaluate(() => showScreen('gate'));
   const line = page.locator('#appVersion');
@@ -3205,6 +3205,60 @@ test('turn press raises the 2nd 9 and the 2nd 9 junk, and all square pays nothin
   const square = await play(true);
   expect(square.roll.AB).toBe(22);
   expect(square.roll.CD).toBe(-22);
+});
+
+test('a turn press partway through the 2nd 9 matches the Match tab dollar to Settle', async ({ page }) => {
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    currentCourse = 'Wood Ranch';
+    players = [
+      { id: 'A', name: 'Player A', initials: 'A', tee: 'Blue', hcp: '0', box: false },
+      { id: 'B', name: 'Player B', initials: 'B', tee: 'Blue', hcp: '0', box: false }
+    ];
+    draw();
+    holePlayers = players.map(p => ({ id: p.id, name: p.name, initials: p.initials, tee: 'Blue', hcp: '0', box: false }));
+    holeScores = [pars.slice(), pars.slice()];
+    for (let h = 12; h < 18; h++) { holeScores[0][h] = null; holeScores[1][h] = null; }
+    holeScores[1][0] = pars[0] + 1;
+    holeScores[0][9] = pars[9] - 1;
+    holeMarks = holePlayers.map(() => freshMarks());
+    junkTypes.birdie.on = true;
+    ['eagle', 'sandy', 'greenie', 'chip', 'poley', 'sharkie', 'other'].forEach(id => { junkTypes[id].on = false; });
+    amounts = {
+      'A vs B': {
+        on: true, first: 5, second: 5, overall: 0, press: 0, pressFront: 0, pressBack: 0, pressDown: 2,
+        autoPress: false, pressMode: 'manual', player: { A: 1, B: 1 }, offers: [], manual: [],
+        turnPress: true, turnSecond: 20, turnJunk: 4, turnTaken: true
+      }
+    };
+    roundStop = null; holeNo = 11; startAt = 0; playedThru = 11; ninesPlayed = null;
+    syncPlayedNines();
+    drawHole();
+    showScreen('standing');
+  });
+  const mid = await page.evaluate(() => ({
+    text: document.getElementById('cardStanding').innerText,
+    rollA: lastSettle.roll.A,
+    rollB: lastSettle.roll.B
+  }));
+  expect(mid.rollA).toBe(9);
+  expect(mid.rollB).toBe(-9);
+  expect(mid.text).toContain('+$9');
+  await page.evaluate(() => {
+    const pars = courses['Wood Ranch'].par.slice();
+    for (let h = 12; h < 18; h++) { holeScores[0][h] = pars[h]; holeScores[1][h] = pars[h]; }
+    drawHole();
+    showScreen('standing');
+  });
+  const done = await page.evaluate(() => ({
+    text: document.getElementById('cardStanding').innerText,
+    rollA: lastSettle.roll.A,
+    rollB: lastSettle.roll.B
+  }));
+  expect(done.rollA).toBe(29);
+  expect(done.rollB).toBe(-29);
+  expect(done.text).toContain('+$29');
+  expect(done.text).not.toContain('+$14');
 });
 
 test('Card match buttons use both sides of the pairing', async ({ page }) => {
@@ -3893,6 +3947,8 @@ test('offline reload loads the app from the cache', async ({ page }) => {
   expect(cached.files.some(item => item.indexOf(version) >= 0 && item.indexOf('storage.js') >= 0)).toBeTruthy();
   expect(cached.files.some(item => item.indexOf(version) >= 0 && item.indexOf('core.js') >= 0)).toBeTruthy();
   expect(cached.files.some(item => item.indexOf(version) >= 0 && item.indexOf('nassau.js') >= 0)).toBeTruthy();
+  expect(cached.files.some(item => item.indexOf(version) >= 0 && item.indexOf('box.js') >= 0)).toBeTruthy();
+  expect(cached.files.some(item => item.indexOf(version) >= 0 && item.indexOf('junk.js') >= 0)).toBeTruthy();
   await page.context().setOffline(true);
   expect(await page.evaluate(() => navigator.onLine)).toBe(false);
   const workerOffline = await page.evaluate(() => new Promise(resolve => {

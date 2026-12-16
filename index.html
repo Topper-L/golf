@@ -261,8 +261,10 @@ try {
 <script src="js/util.js"></script>
 <script src="js/engine/core.js"></script>
 <script src="js/engine/nassau.js"></script>
+<script src="js/engine/box.js"></script>
+<script src="js/engine/junk.js"></script>
 <script>
-const APP_VERSION = 'golf-v49';
+const APP_VERSION = 'golf-v50';
 let currentCourse = 'Wood Ranch';
 let roundDate = localDateStr();
 let roundId = '';
@@ -355,7 +357,7 @@ const JUNK_DEFS = [
   { id: 'sharkie', name: 'Sharkie', sub: 'Anyone · par after water', auto: false },
   { id: 'other', name: 'Other', sub: 'Manual', auto: false }
 ];
-const MANUAL_JUNK = ['sandy', 'chip', 'poley', 'sharkie', 'other'];
+const MANUAL_JUNK = engManualJunkIds();
 function defaultJunkTypes() {
   return {
     birdie: { on: true, amt: null },
@@ -430,12 +432,7 @@ function newPlayerId() {
 function isPlayerId(id) {
   return String(id || '').indexOf('p_') === 0;
 }
-function canonPlayerId(s) {
-  s = String(s || '').trim();
-  if (s.indexOf('p_') === 0) return s;
-  if (s.indexOf('P_') === 0) return 'p_' + s.slice(2);
-  return s.toUpperCase();
-}
+function canonPlayerId(s) { return engCanonPlayerId(s); }
 function ensurePlayerId(p) {
   if (!p) return '';
   if (p.id) return p.id;
@@ -2083,7 +2080,10 @@ function engState() {
     ninesPlayed: ninesPlayed,
     players: holePlayers,
     scores: holeScores,
+    marks: holeMarks,
     amounts: amounts,
+    junkTypes: junkTypes,
+    sandyRule: sandyRule,
     strokePct: strokePct,
     boxStrokePct: BOX_STROKE_PCT,
     playoffs: playoffs
@@ -2364,12 +2364,7 @@ function holeNet(i, h, ids) {
   currentPct();
   return engHoleNet(engState(), i, h, ids);
 }
-function grossBirdieUnits(i, h) {
-  const g = holeScores[i] && holeScores[i][h];
-  if (typeof g !== 'number') return 0;
-  const under = courseData().par[h] - g;
-  return under >= 1 ? Math.min(4, under) : 0;
-}
+function grossBirdieUnits(i, h) { return engGrossBirdieUnits(engState(), i, h); }
 function birdieName(units) {
   return units >= 4 ? 'Condor' : units === 3 ? 'Albatross' : units === 2 ? 'Eagle' : 'Birdie';
 }
@@ -2377,76 +2372,15 @@ function junkUnits(i, h) {
   const manual = (holeMarks[i] && holeMarks[i][h] && holeMarks[i][h].Junk) || 0;
   return grossBirdieUnits(i, h) + manual;
 }
-function typeStake(id, bet, playerId) {
-  const row = junkTypes[id] || {};
-  if (row.amt != null && row.amt !== '' && isFinite(Number(row.amt))) return Number(row.amt) || 0;
-  return junkRate(bet, playerId);
-}
-function eagleStake(bet, id) {
-  const row = junkTypes.eagle || {};
-  if (row.amt != null && row.amt !== '' && isFinite(Number(row.amt))) return Number(row.amt) || 0;
-  return 2 * typeStake('birdie', bet, id);
-}
-function autoGrossValue(i, h, bet, id) {
-  const under = grossBirdieUnits(i, h);
-  if (!under) return 0;
-  if (under >= 2 && typeOn('eagle')) {
-    // The eagle amount is the price of a 2-under. Left unset, it is twice this player's birdie, so an eagle still pays 2× and an albatross 3×.
-    return eagleStake(bet, id) * under / 2;
-  }
-  if (under >= 1 && typeOn('birdie')) return typeStake('birdie', bet, id);
-  return 0;
-}
-function payingJunkCount(i, h, type, n) {
-  n = Number(n) || 0;
-  if (!n || !typeOn(type)) return 0;
-  if (type !== 'sandy' || sandyRule !== 'updown') return n;
-  const gross = holeScores[i] && holeScores[i][h];
-  const par = courseData().par && courseData().par[h];
-  if (typeof gross !== 'number' || gross > par) return 0;
-  return 1;
-}
-function manualGrossValue(i, h, bet, id) {
-  const m = (holeMarks[i] && holeMarks[i][h]) || {};
-  let total = 0;
-  MANUAL_JUNK.forEach(t => {
-    const n = payingJunkCount(i, h, t, m[t]);
-    if (n) total += n * typeStake(t, bet, id);
-  });
-  return total;
-}
-function scoreEntered(i, h) {
-  return !!(holeScores[i] && holeScores[i][h] != null);
-}
-function nineAllBlank(i, seg) {
-  const holes = holesOfNine(seg);
-  return holes.length > 0 && holes.every(h => !scoreEntered(i, h));
-}
-function segmentVoid(ids, seg) {
-  const idxs = [];
-  (ids || []).forEach(id => {
-    const i = holePlayers.findIndex(p => p.id === id);
-    if (i >= 0) idxs.push(i);
-  });
-  if (idxs.length < 2) return false;
-  let skipped = false;
-  let played = false;
-  idxs.forEach(i => {
-    if (nineAllBlank(i, seg)) skipped = true;
-    else played = true;
-  });
-  return skipped && played;
-}
-function laterScoreExists(h) {
-  const order = playOrder();
-  const at = order.indexOf(h);
-  if (at < 0) return false;
-  for (let k = at + 1; k < order.length; k++) {
-    const hole = order[k];
-    if (holeScores.some(row => row && row[hole] != null)) return true;
-  }
-  return false;
-}
+function typeStake(id, bet, playerId) { return engTypeStake(engState(), id, bet, playerId); }
+function eagleStake(bet, id) { return engEagleStake(engState(), bet, id); }
+function autoGrossValue(i, h, bet, id) { return engAutoGrossValue(engState(), i, h, bet, id); }
+function payingJunkCount(i, h, type, n) { return engPayingJunkCount(engState(), i, h, type, n); }
+function manualGrossValue(i, h, bet, id) { return engManualGrossValue(engState(), i, h, bet, id); }
+function scoreEntered(i, h) { return engScoreEntered(engState(), i, h); }
+function nineAllBlank(i, seg) { return engNineAllBlank(engState(), i, seg); }
+function segmentVoid(ids, seg) { return engSegmentVoid(engState(), ids, seg); }
+function laterScoreExists(h) { return engLaterScoreExists(engState(), h); }
 function missedEntryWarnings() {
   const lines = [];
   holePlayers.forEach((p, i) => {
@@ -2461,12 +2395,7 @@ function missedEntryWarnings() {
   });
   return lines;
 }
-function betAtRate(bet, id, rate) {
-  const copy = Object.assign({}, bet || {});
-  copy.player = Object.assign({}, (bet && bet.player) || {});
-  copy.player[id] = rate;
-  return copy;
-}
+function betAtRate(bet, id, rate) { return engBetAtRate(bet, id, rate); }
 function turnApplies(bet) {
   if (!bet || !bet.turnPress || !bet.turnTaken) return false;
   const name = Object.keys(amounts).find(n => amounts[n] === bet);
@@ -2476,25 +2405,9 @@ function turnApplies(bet) {
   return engTurnApplies(engState(), name, sides.a, sides.b);
 }
 function playerJunkDollars(i, matchIds, bet) {
-  const id = holePlayers[i] && holePlayers[i].id;
-  if (!id) return 0;
-  const turn = turnApplies(bet);
-  const turnRate = Number(bet && bet.turnJunk) || 0;
-  let dollars = 0;
-  for (const h of playedHoles()) {
-    if (segmentVoid(matchIds, segmentIndex(h))) continue;
-    if (!holeReady(matchIds, h)) continue;
-    const use = turn && segmentIndex(h) === 1 ? betAtRate(bet, id, turnRate) : bet;
-    dollars += autoGrossValue(i, h, use, id) + manualGrossValue(i, h, use, id);
-  }
-  if (typeOn('greenie')) {
-    kpAwards(matchIds).forEach(a => {
-      if (a.id !== id) return;
-      const use = turn && segmentIndex(a.h) === 1 ? betAtRate(bet, id, turnRate) : bet;
-      dollars += a.units * typeStake('greenie', use, id);
-    });
-  }
-  return dollars;
+  currentPct();
+  const name = Object.keys(amounts).find(n => amounts[n] === bet) || '';
+  return engPlayerJunkDollars(engState(), i, matchIds, bet, name);
 }
 function autoPressOn(bet) { return engAutoPressOn(bet); }
 function pressModeOf(bet) { return engPressModeOf(bet); }
@@ -2561,23 +2474,8 @@ function playoffStatusText(score, a, b) {
   return teamTag(score > 0 ? a : b) + ' ' + arrowPlain(score);
 }
 function playoffProgress(name, a, b) {
-  const order = playOrder();
-  const ids = a.concat(b);
-  const rounds = playoffs[name] || [];
-  let score = 0;
-  const rows = [];
-  for (let i = 0; i < rounds.length; i++) {
-    const h = order[i];
-    if (h == null) break;
-    const gross = rounds[i].scores || {};
-    if (!ids.every(id => gross[id] != null && gross[id] !== '')) break;
-    const an = bestGross(a, h, gross, ids), bn = bestGross(b, h, gross, ids);
-    if (an === 99 || bn === 99) break;
-    score += an < bn ? 1 : an > bn ? -1 : 0;
-    rows.push({ i: i, h: h, gross: gross, score: score });
-    if (score !== 0) break;
-  }
-  return rows;
+  currentPct();
+  return engPlayoffProgress(engState(), name, a, b);
 }
 function playoffStatus(score, a, b) {
   if (!score) return arrowMark(0);
@@ -2698,17 +2596,7 @@ function playoffForm(name, ids, hole, index) {
   const inputs = ids.map(id => playerLabel(findPlayer(id) || { id: id }) + ' <input data-pid="' + esc(id) + '" type="number" inputmode="numeric" aria-label="' + esc(playerLabel(findPlayer(id) || { id: id })) + ' playoff">').join(' ');
   return '<div class="playoff" data-match="' + esc(name) + '" data-hole="' + hole + '"><p><b>Playoff hole ' + playoffHoleNo(index) + '</b></p><p>' + inputs + ' <button type="button" data-playoff-post>Enter hole</button></p></div>';
 }
-function junkPersonNets(a, b, junkOf) {
-  const nets = {};
-  a.concat(b).forEach(id => { nets[id] = 0; });
-  const unit = b.reduce((n, id) => n + junkOf(id), 0) - a.reduce((n, id) => n + junkOf(id), 0);
-  if (!unit) return nets;
-  const winners = unit < 0 ? a : b;
-  const losers = unit < 0 ? b : a;
-  const share = winners.length > 1 ? Math.abs(unit) / winners.length : Math.abs(unit);
-  losers.forEach(from => winners.forEach(to => { nets[from] -= share; nets[to] += share; }));
-  return nets;
-}
+function junkPersonNets(a, b, junkOf) { return engJunkPersonNets(a, b, junkOf); }
 function junkHoleItems(i, matchIds) {
   const mk = holeMarks[i] || [];
   const awards = kpAwards(matchIds);
@@ -2733,10 +2621,7 @@ function junkHoleItems(i, matchIds) {
   }
   return items;
 }
-function junkRate(bet, id) {
-  if (bet && bet.player && bet.player[id] != null) return Number(bet.player[id]) || 0;
-  return 3;
-}
+function junkRate(bet, id) { return engJunkRate(bet, id); }
 function junkStandingHtml(a, b, matchIds, bet) {
   if (!a.concat(b).some(id => junkRate(bet, id))) return '';
   const junkOf = id => {
@@ -2778,14 +2663,7 @@ function hcpLabel(p) {
   const n = courseHandicap(p);
   return n < 0 ? '+' + Math.abs(n) : String(n);
 }
-function sidesOf(name) {
-  const box = holePlayers.filter(p => p.box).map(p => p.id);
-  const isBox = name.indexOf('Box') === 0;
-  const parts = name.split(' vs ');
-  const a = isBox ? box : [canonPlayerId(parts[0])];
-  const b = isBox ? String(parts[1] || '').split('+').map(canonPlayerId).filter(Boolean) : [canonPlayerId(parts[1])];
-  return { a: a, b: b, isBox: isBox };
-}
+function sidesOf(name) { return engSidesOf(holePlayers, name); }
 function teamTag(ids) {
   const list = (ids || []).map(labelFor).filter(Boolean);
   if (!list.length) return '';
@@ -3495,43 +3373,8 @@ function sideNet(ids, h, all) {
   currentPct();
   return engSideNet(engState(), ids, h, all);
 }
-function kpPays(i, h) {
-  const mark = holeMarks[i] && holeMarks[i][h];
-  if (!mark || !(Number(mark.KP) > 0)) return false;
-  const par = courseData().par && courseData().par[h];
-  if (par !== 3) return false;
-  const gross = holeScores[i] && holeScores[i][h];
-  return typeof gross === 'number' && gross <= par;
-}
-function kpAwards(matchIds) {
-  const par = (courseData().par) || [];
-  const par3 = playOrder().filter(h => par[h] === 3);
-  const awards = [];
-  let carry = 0;
-  par3.forEach(h => {
-    if (segmentVoid(matchIds, segmentIndex(h))) return;
-    if (!holeReady(matchIds, h)) return;
-    const winners = matchIds.filter(id => {
-      const i = holePlayers.findIndex(p => p.id === id);
-      return i >= 0 && kpPays(i, h);
-    });
-    if (winners.length) {
-      const best = winners.reduce((x, y) => {
-        const ix = holePlayers.findIndex(p => p.id === x);
-        const iy = holePlayers.findIndex(p => p.id === y);
-        const cx = holeMarks[ix][h].KP || 0;
-        const cy = holeMarks[iy][h].KP || 0;
-        if (cx !== cy) return cx < cy ? x : y;
-        const xb = holePlayers[ix] && holePlayers[ix].box;
-        const yb = holePlayers[iy] && holePlayers[iy].box;
-        return xb && !yb ? y : x;
-      });
-      awards.push({ h: h, id: best, units: 1 + carry });
-      carry = 0;
-    } else carry += 1;
-  });
-  return awards;
-}
+function kpPays(i, h) { return engKpPays(engState(), i, h); }
+function kpAwards(matchIds) { return engKpAwards(engState(), matchIds); }
 function kpForMatch(matchIds) {
   const counts = {};
   matchIds.forEach(id => { counts[id] = 0; });
@@ -3680,13 +3523,8 @@ function thruNumber() {
   return thruCount();
 }
 function betsAsTheyStand(name, a, b) {
-  if (roundStop && roundStop.mode === 'asis') return true;
-  if (!name || !a || !b) return false;
-  const bet = amountFor(name) || {};
-  if (!bet.mp18) return false;
-  const mp = matchPlay(name, a, b);
-  if (mp.closed || (mp.playoff && mp.playoff.winner)) return true;
-  return mp.played >= playOrder().length && !!mp.score;
+  currentPct();
+  return engBetsAsTheyStand(engState(), name, a, b, !!(roundStop && roundStop.mode === 'asis'));
 }
 function nineCanPay(leg, segVoid, asStand) { return engNineCanPay(leg, segVoid, asStand); }
 function holeStanding() {
@@ -3733,36 +3571,15 @@ function holeStanding() {
     const say = n => arrowMark(n);
     const sim = simulateMatch(name, a, b);
     const bet = sim.bet;
-    const nineLeg = seg => sim.legs.find(l => l.kind === 'nine' && l.seg === seg);
-    const frontLeg = nineLeg(0), backLeg = nineLeg(1);
-    const frontScore = frontLeg ? frontLeg.score : 0;
-    const backScore = backLeg ? backLeg.score : 0;
     const void0 = segmentVoid(matchIds, 0);
     const void1 = segmentVoid(matchIds, 1);
-    const voidAll = void0 || void1;
     const asStand = betsAsTheyStand(name, a, b);
-    const frontPay = nineCanPay(frontLeg, void0, asStand);
-    const backPay = nineCanPay(backLeg, void1, asStand);
-    const overallScore = (void0 ? 0 : frontScore) + (void1 ? 0 : backScore);
-    let dollars = 0;
-    const add = (score, amt) => { if (score && amt) dollars += score < 0 ? amt : -amt; };
-    if (frontPay && !void0) {
-      add(frontScore, bet.first);
-      sim.legs.filter(l => l.kind === 'press' && l.seg === 0 && nineCanPay(l, void0, asStand)).forEach(p => add(p.score, pressAmt(bet, p.from)));
-    }
-    if (backPay && !void1) {
-      add(backScore, bet.second);
-      sim.legs.filter(l => l.kind === 'press' && l.seg === 1 && nineCanPay(l, void1, asStand)).forEach(p => add(p.score, pressAmt(bet, p.from)));
-    }
-    if (!voidAll && (asStand || (legSettled(frontLeg) && legSettled(backLeg)))) add(overallScore, bet.overall);
-    const junkOf = id => {
-      const i = holePlayers.findIndex(p => p.id === id);
-      if (i < 0) return 0;
-      return playerJunkDollars(i, matchIds, bet);
-    };
-    const junkNets = junkPersonNets(a, b, junkOf);
-    const teamJunk = a.reduce((n, id) => n + (junkNets[id] || 0), 0);
-    dollars -= teamJunk;
+    const value = engMatchDollars(engState(), name, a, b, { sim: sim, void0: void0, void1: void1, asIs: asStand });
+    const paid = value.paid;
+    const frontLeg = paid.frontLeg, backLeg = paid.backLeg;
+    const voidAll = paid.voidAll;
+    const frontPay = paid.frontPay, backPay = paid.backPay;
+    const dollars = value.dollars;
     const nineTable = holes => pressGridHtml(holes, sim, bet);
     const h0 = holesOfNine(0), h1 = holesOfNine(1);
     const openMoney = !asStand && (((frontLeg && frontLeg.played) && !frontPay) || ((backLeg && backLeg.played) && !backPay) || (Number(bet.overall) && ((frontLeg && frontLeg.played) || (backLeg && backLeg.played)) && !(legSettled(frontLeg) && legSettled(backLeg)) && !voidAll));
@@ -3832,7 +3649,8 @@ function settle() {
     const matchIds = a.concat(b);
     const void0 = segmentVoid(matchIds, 0);
     const void1 = segmentVoid(matchIds, 1);
-    const paid = engNassauMoney(engState(), name, a, b, { sim: sim, void0: void0, void1: void1, asIs: asIs });
+    const value = engMatchDollars(engState(), name, a, b, { sim: sim, void0: void0, void1: void1, asIs: asIs });
+    const paid = value.paid;
     const frontLeg = paid.frontLeg, backLeg = paid.backLeg;
     const voidAll = paid.voidAll;
     const allDay = paid.allDay;
@@ -3841,13 +3659,8 @@ function settle() {
     const frontPressLegs = paid.frontPressLegs, backPressLegs = paid.backPressLegs;
     const frontPress = paid.frontPress, backPress = paid.backPress;
     const overallReady = paid.overallReady, overall = paid.overall;
-    const junkOf = id => {
-      const i = holePlayers.findIndex(p => p.id === id);
-      if (i < 0) return 0;
-      return playerJunkDollars(i, matchIds, bet);
-    };
-    const junk = b.reduce((n, id) => n + junkOf(id), 0) - a.reduce((n, id) => n + junkOf(id), 0);
-    const dollars = front + frontPress.reduce((n, v) => n + v, 0) + back + backPress.reduce((n, v) => n + v, 0) + overall + junk;
+    const junk = value.junk;
+    const dollars = value.dollars;
     const tag = leg => leg.manual ? '(M)' : '(A)';
     const junkItems = {};
     matchIds.forEach(id => {
@@ -4591,21 +4404,7 @@ function drawHole() {
       const mk = (holeMarks[i] && holeMarks[i][h]) || {};
       const rate = configuredJunkRate(p.id);
       const shareRows = (type, amount, winPairs) => {
-        const shares = {};
-        holePlayers.forEach(pl => { shares[pl.id] = 0; });
-        if (boxIds.includes(p.id)) {
-          winPairs.forEach(pair => {
-            pair.forEach(op => { shares[op.id] -= amount; });
-            boxIds.forEach(id => { shares[id] += amount * pair.length / boxIds.length; });
-          });
-        } else {
-          winPairs.forEach(pair => {
-            const partner = pair.find(op => op.id !== p.id);
-            if (!partner) return;
-            boxIds.forEach(id => { shares[id] -= amount; });
-            [p.id, partner.id].forEach(id => { shares[id] += amount * boxIds.length / 2; });
-          });
-        }
+        const shares = engJunkShares(holePlayers.map(pl => pl.id), p.id, boxIds, winPairs, amount);
         const noteFor = id => winPairs.filter(pair => boxIds.includes(id) || pair.some(op => op.id === id)).map(pair => pair.map(x => playerLabel(findPlayer(x.id) || { id: x.id })).join('+')).join(', ');
         Object.keys(shares).forEach(id => {
           if (!shares[id]) return;
