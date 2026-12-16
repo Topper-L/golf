@@ -7,6 +7,8 @@ const sandbox = {};
 createContext(sandbox);
 runInContext(readFileSync(new URL('../js/engine/core.js', import.meta.url), 'utf8'), sandbox);
 runInContext(readFileSync(new URL('../js/engine/nassau.js', import.meta.url), 'utf8'), sandbox);
+runInContext(readFileSync(new URL('../js/engine/box.js', import.meta.url), 'utf8'), sandbox);
+runInContext(readFileSync(new URL('../js/engine/junk.js', import.meta.url), 'utf8'), sandbox);
 const eng = sandbox;
 
 const holes = n => Array.from({ length: n }, (_, i) => i);
@@ -121,4 +123,71 @@ test('money ledger splits a stake and keeps a running total', () => {
   assert.equal(pays[0].payer, 'B');
   assert.equal(pays[0].payee, 'A');
   assert.equal(pays[0].amt, 9);
+});
+
+function blankMarks() {
+  return Array.from({ length: 18 }, () => ({ KP: 0, sandy: 0, chip: 0, poley: 0, sharkie: 0, other: 0 }));
+}
+function junkTypes(on) {
+  const row = id => ({ on: !!on[id], amt: null });
+  return { birdie: row('birdie'), eagle: row('eagle'), sandy: row('sandy'), greenie: row('greenie'), chip: row('chip'), poley: row('poley'), sharkie: row('sharkie'), other: row('other') };
+}
+
+test('a 5-some box Nassau uses the two box players against the named pair', () => {
+  const players = [
+    { id: 'A', box: true },
+    { id: 'B', box: true },
+    { id: 'C', box: false },
+    { id: 'D', box: false },
+    { id: 'E', box: false }
+  ];
+  const sides = eng.engSidesOf(players, 'Box (A+B) vs C+D');
+  assert.equal(sides.isBox, true);
+  assert.equal(JSON.stringify(sides.a), JSON.stringify(['A', 'B']));
+  assert.equal(JSON.stringify(sides.b), JSON.stringify(['C', 'D']));
+  assert.equal(JSON.stringify(eng.engSidesOf(players, 'A vs E').a), JSON.stringify(['A']));
+  const shares = eng.engJunkShares(['A', 'B', 'C', 'D', 'E'], 'A', ['A', 'B'], [[{ id: 'C' }, { id: 'D' }]], 2);
+  assert.equal(shares.C, -2);
+  assert.equal(shares.D, -2);
+  assert.equal(shares.A, 2);
+  assert.equal(shares.B, 2);
+});
+
+test('junk pays a birdie, a sandy only on par or better, and a greenie carry', () => {
+  const par = [4, 4, 3, 4, 4, 4, 3, 4, 4, 4, 4, 3, 4, 4, 4, 4, 4, 4];
+  const marks = [blankMarks(), blankMarks()];
+  const scores = [Array(18).fill(4), Array(18).fill(4)];
+  scores[0][0] = 3;
+  scores[0][2] = 3; scores[1][2] = 3; marks[0][2].KP = 1;
+  scores[0][6] = 3; scores[1][6] = 3;
+  scores[0][11] = 3; scores[1][11] = 3; marks[1][11].KP = 1;
+  marks[0][1].sandy = 1;
+  scores[0][1] = 5;
+  const round = state({
+    course: Object.assign({}, course, { par: par }),
+    scores: scores,
+    marks: marks,
+    junkTypes: junkTypes({ birdie: true, sandy: true, greenie: true }),
+    sandyRule: 'updown',
+    amounts: { 'A vs B': { first: 0, second: 0, overall: 0, press: 0, player: { A: 2, B: 2 } } }
+  });
+  assert.equal(eng.engAutoGrossValue(round, 0, 0, round.amounts['A vs B'], 'A'), 2);
+  assert.equal(eng.engPayingJunkCount(round, 0, 1, 'sandy', 1), 0);
+  scores[0][1] = 4;
+  assert.equal(eng.engPayingJunkCount(round, 0, 1, 'sandy', 1), 1);
+  const awards = eng.engKpAwards(round, ['A', 'B']).map(a => ({ h: a.h, id: a.id, units: a.units }));
+  assert.equal(JSON.stringify(awards), JSON.stringify([{ h: 2, id: 'A', units: 1 }, { h: 11, id: 'B', units: 2 }]));
+  const bet = { first: 5, second: 5, overall: 0, press: 0, turnPress: true, turnTaken: true, turnSecond: 20, turnJunk: 4, player: { A: 1, B: 1 } };
+  const pressed = state({
+    scores: [Array(18).fill(4), Array(18).fill(5)],
+    marks: [blankMarks(), blankMarks()],
+    junkTypes: junkTypes({ birdie: true }),
+    sandyRule: 'each',
+    amounts: { 'A vs B': bet }
+  });
+  pressed.scores[0][9] = 3;
+  const value = eng.engMatchDollars(pressed, 'A vs B', ['A'], ['B'], { void0: false, void1: false, asIs: false });
+  assert.equal(value.paid.back, -20);
+  assert.equal(value.junk, -4);
+  assert.equal(value.dollars, -29);
 });
