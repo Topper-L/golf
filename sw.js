@@ -1,7 +1,7 @@
 /* Network-first while online. Offline reads the versioned cache and never calls fetch. Bump CACHE to drop old copies. */
 /* Republish golf-v29. The Pages deploy for 5f18607 timed out in updating_pages. */
 const CACHE = 'golf-v50';
-const FILES = ['index.html', 'styles.css', 'js/courses.js', 'js/util.js', 'js/storage.js', 'js/engine/core.js', 'js/engine/nassau.js', 'js/engine/box.js', 'js/engine/junk.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const FILES = ['index.html', 'styles.css', 'js/courses.js', 'js/util.js', 'js/storage.js', 'js/sync.js', 'js/version.js', 'js/engine/core.js', 'js/engine/nassau.js', 'js/engine/box.js', 'js/engine/junk.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
@@ -23,6 +23,7 @@ self.addEventListener('fetch', event => {
   let url;
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.indexOf('/api/') >= 0) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = async () => {

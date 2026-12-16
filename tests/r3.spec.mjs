@@ -3026,6 +3026,9 @@ test('Home shows the app version from the same string as the cache', async ({ pa
   const app = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
   expect(cache).toBe('golf-v50');
   expect(app).toBe(cache);
+  const hosted = fs.readFileSync(new URL('../js/version.js', import.meta.url), 'utf8');
+  expect(hosted).toContain("const VERSION = '2.0.0'");
+  expect(html).not.toContain('src="js/version.js"');
   await page.evaluate(() => showScreen('gate'));
   const line = page.locator('#appVersion');
   await expect(line).toHaveText('Version ' + app.replace(/^golf-/, ''));

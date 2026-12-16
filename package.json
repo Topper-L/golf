@@ -1,9 +1,18 @@
 {
   "private": true,
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "dev": "node scripts/stage-static.mjs && next dev --hostname 127.0.0.1 --port 3210",
+    "build": "node scripts/stage-static.mjs && next build && node scripts/migrate.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "next": "^15.5.31",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
