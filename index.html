@@ -48,6 +48,10 @@ try {
       <h2>New round</h2>
       <p>Clears the players, bets, and scores on this phone. Saved rounds stay.</p>
       <p><button type="button" id="newRound" class="choice">New Round</button></p>
+      <div id="newRoundAsk" hidden>
+        <p>Start a new round? This clears the players, bets, and scores on this phone. Saved rounds stay.</p>
+        <p><button type="button" id="newRoundYes">Start new round</button> <button type="button" id="newRoundNo">Cancel</button></p>
+      </div>
     </div>
     <div class="card">
       <h2>Saved rounds</h2>
@@ -266,7 +270,7 @@ try {
 <script src="js/engine/junk.js"></script>
 <script src="js/sync.js"></script>
 <script>
-const APP_VERSION = 'golf-v50';
+const APP_VERSION = 'golf-v51';
 let currentCourse = 'Wood Ranch';
 let roundDate = localDateStr();
 let roundId = '';
@@ -1909,7 +1913,7 @@ function pickSetup(id) {
   const status = document.getElementById('status');
   if (status) status.textContent = 'Loaded “' + s.name + '” into every match.';
 }
-loadBettingSetups();
+try { loadBettingSetups(); } catch (e) {}
 const setupListEl = document.getElementById('setupList');
 if (setupListEl) setupListEl.onclick = e => {
   const btn = e.target.closest('[data-setup-id]');
@@ -1968,8 +1972,13 @@ document.getElementById('resume').onclick = () => {
   catch (err) { document.getElementById('standing').innerHTML = '<p>Score page opened. Standing: ' + err.message + '</p>'; }
   showHandicapNote(missingHcp);
 };
-document.getElementById('newRound').onclick = () => {
-  if (!window.confirm('Start a new round? This clears the players, bets, and scores on this phone. Saved rounds stay.')) return;
+function startNewRound() {
+  const ask = document.getElementById('newRoundAsk');
+  if (ask) ask.hidden = true;
+  try { beginNewRound(); }
+  catch (e) { try { showScreen('setup'); } catch (err) {} }
+}
+function beginNewRound() {
   players = [];
   Object.keys(amounts).forEach(k => delete amounts[k]);
   holePlayers = [];
@@ -1998,8 +2007,18 @@ document.getElementById('newRound').onclick = () => {
   if (freshDate) freshDate.value = roundDate;
   draw();
   showScreen('setup');
-  document.getElementById('status').textContent = 'New round. Add the players.';
+  const status = document.getElementById('status');
+  if (status) status.textContent = 'New round. Add the players.';
+}
+document.getElementById('newRound').onclick = () => {
+  const ask = document.getElementById('newRoundAsk');
+  if (ask) { ask.hidden = false; return; }
+  startNewRound();
 };
+const newRoundYes = document.getElementById('newRoundYes');
+if (newRoundYes) newRoundYes.onclick = () => startNewRound();
+const newRoundNo = document.getElementById('newRoundNo');
+if (newRoundNo) newRoundNo.onclick = () => { document.getElementById('newRoundAsk').hidden = true; };
 document.getElementById('save').onclick = startHole;
 function copyBets() {
   syncPlayers();

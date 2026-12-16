@@ -236,7 +236,8 @@ test.afterEach(async ({ page }) => {
 });
 
 test('setup junk defaults, plus handicap, and score dots stay aligned', async ({ page }) => {
-  await page.getByRole('button', { name: 'New Round' }).click();
+  await page.locator('#newRound').click();
+  await page.locator('#newRoundYes').click();
   await page.getByRole('button', { name: 'Add player' }).click();
   await expect(page.locator('#junkSetup')).toBeVisible();
   await expect(page.locator('button[data-junk-toggle="birdie"]')).toHaveAttribute('aria-pressed', 'true');
@@ -2174,7 +2175,8 @@ test('a new round dates itself today and a saved round keeps its date', async ({
     if (input) input.value = '2019-01-01';
     persistSetup();
   });
-  await page.getByRole('button', { name: 'New Round' }).click();
+  await page.locator('#newRound').click();
+  await page.locator('#newRoundYes').click();
   const today = await page.evaluate(() => localDateStr());
   await expect(page.locator('#roundDate')).toHaveValue(today);
   await expect(page.locator('#dFirst')).toHaveValue('7');
@@ -2206,7 +2208,8 @@ test('a new round dates itself today and a saved round keeps its date', async ({
 });
 
 test('a fresh round leaves every match Off, and All Matches is an explicit tap', async ({ page }) => {
-  await page.getByRole('button', { name: 'New Round' }).click();
+  await page.locator('#newRound').click();
+  await page.locator('#newRoundYes').click();
   await page.evaluate(() => {
     players = [
       { id: 'TL', name: 'Topper Larsen', initials: 'TL', tee: 'Blue', hcp: '5', box: false },
@@ -3024,16 +3027,29 @@ test('Home shows the app version from the same string as the cache', async ({ pa
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const cache = (sw.match(/const CACHE = '([^']+)'/) || [])[1];
   const app = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
-  expect(cache).toBe('golf-v50');
+  expect(cache).toBe('golf-v51');
   expect(app).toBe(cache);
   const hosted = fs.readFileSync(new URL('../js/version.js', import.meta.url), 'utf8');
-  expect(hosted).toContain("const VERSION = '2.0.0'");
+  expect(hosted).toContain("const VERSION = '2.0.1'");
   expect(html).not.toContain('src="js/version.js"');
   await page.evaluate(() => showScreen('gate'));
   const line = page.locator('#appVersion');
   await expect(line).toHaveText('Version ' + app.replace(/^golf-/, ''));
   await line.scrollIntoViewIfNeeded();
   await shot(page, 'home-version');
+});
+
+test('New Round asks on the page and opens Setup even if the phone skips confirm', async ({ page }) => {
+  await page.evaluate(() => { window.confirm = () => false; });
+  await page.locator('#newRound').click();
+  await expect(page.locator('#newRoundAsk')).toBeVisible();
+  await expect(page.locator('#screenTitle')).toHaveText('Home');
+  await page.locator('#newRoundNo').click();
+  await expect(page.locator('#newRoundAsk')).toBeHidden();
+  await page.locator('#newRound').click();
+  await page.locator('#newRoundYes').click();
+  await expect(page.locator('#screenTitle')).toHaveText('Setup');
+  await expect(page.locator('#status')).toHaveText('New round. Add the players.');
 });
 
 test('match buttons switch the outlined sides', async ({ page }) => {
