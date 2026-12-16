@@ -228,7 +228,7 @@
   #shorthandPreview.bad { color:#b42318; }
   .yearhead { margin:8px 0 2px; font-weight:800; color:#1c2b22; }
   #clearMoneyAsk { background:#fff4e5; border:1px solid #e0a84a; border-radius:10px; padding:8px 10px; margin:8px 0; }
-  #clearMoneyAsk[hidden] { display:none; }
+  #clearMoneyAsk[hidden], #newRoundAsk[hidden] { display:none; }
   #clearMoneyAsk p { margin:0 0 8px; color:#1c2b22; }
   .runline { display:flex; justify-content:space-between; gap:8px; margin:0 0 4px; color:#1c2b22; font-weight:650; }
   .runline span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; }
